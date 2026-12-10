@@ -7,7 +7,7 @@
 * **`REQ-08-001` (Native Save Directory Picker):** The application shall open an OS native save directory dialog when initiating a new HASM model creation from `/select`, allowing the user to choose an absolute destination directory (e.g., `/path/to/MyLife.hasm`).
 * **`REQ-08-002` (Atomic Workspace Scaffolding):**
 * Invoking `create_hasm_workspace` shall atomically generate the base `.hasm` directory, required entity subdirectories (`PERSON/`, `EXPERIENCE/`, `FACT/`, `LINK/`), initialize `hasm.db` with SQLite schemas/junction tables, and write the `.hasm/lock` process tracking file.
-* If scaffolding fails or times out, the backend shall roll back by removing newly generated workspace content/artifacts and return `ERR_WORKSPACE_CREATION_FAILED`.
+* If scaffolding fails, the backend shall roll back by removing newly generated workspace content/artifacts and return `ERR_WORKSPACE_CREATION_FAILED`. A fully scaffolded workspace shall never be rolled back solely because the REQ-08-100 SLA budget elapsed.
 
 
 
@@ -54,6 +54,6 @@
 
 ### 2.1 Performance & Reliability SLA
 
-* **`REQ-08-100` (Workspace Scaffolding SLA):** Native folder structure creation, SQLite DDL execution, and process lock acquisition shall complete within **3,000 ms**.
+* **`REQ-08-100` (Workspace Scaffolding SLA):** Native folder structure creation, SQLite DDL execution, and process lock acquisition shall complete within **3,000 ms**. The hard 3,000 ms IPC timeout is enforced on the frontend (`REQ-01-RULE-005`); the backend shall log an SLA-breach warning when a scaffold completes over budget and shall keep the completed workspace instead of rolling it back.
 * **`REQ-08-101` (Entity Creation Transaction SLA):** Domain validation, SQLite transaction commit, and physical `main.md` file scaffolding shall complete within **5,000 ms**. SQLite transactions shall be rolled back and generated folders purged if the execution exceeds this threshold.
 * **`REQ-08-102` (In-Memory Link Graph Validation SLA):** Graph invariant checks (self-loop prevention and orphan node verification) shall complete within **5 ms**.
