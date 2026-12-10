@@ -12,6 +12,10 @@ const detail = { name: "Original", markdownBody: "# Detail", loadedMtimeMs: 10, 
 function LocationProbe() { const location = useLocation(); return <output data-testid="location">{location.pathname}{location.state?.model ? ":model" : ""}</output>; }
 function SavedStateProbe() { const location = useLocation(); return <output data-testid="saved-state">{JSON.stringify(location.state)}</output>; }
 function renderTicket(entityType = "PERSON", state = { path: "C:/demo" }) { return render(<MemoryRouter initialEntries={[{ pathname: `/entity-detail/${entityType}/id-1`, state }]}><Routes><Route path="/entity-detail/:entityType/:entityId" element={<EntityDetailPage />} /><Route path="/error-model" element={<LocationProbe />} /><Route path="/error-markdown" element={<LocationProbe />} /><Route path="/visualizer" element={<LocationProbe />} /><Route path="/select" element={<LocationProbe />} /></Routes></MemoryRouter>); }
+// [REQ-04-FUNC-301] Flush pending passive effects before dispatching window focus so the
+// ticket-bound freshness listener is registered; otherwise the stale (!ticket) listener
+// from the loading render can swallow the event and the mtime check never runs (flaky).
+async function focusWindow() { await act(async () => {}); window.dispatchEvent(new Event("focus")); }
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 beforeEach(() => { api.computeVisualizerLayout.mockResolvedValue({ nodes3d: [], lines3d: [], warnings: [] }); });
 describe("SEQ-04 entity ticket", () => {
@@ -622,7 +626,7 @@ describe("SEQ-04 entity ticket", () => {
     }
   });
   it("TC-04-REACT-007 and TC-04-REACT-009 highlight deletion and route refresh failure", async () => {
-    api.loadEntityDetail.mockResolvedValue(detail); api.checkEntityMtime.mockResolvedValue({ isModified: false, isDeleted: true }); api.reloadEntityMarkdown.mockRejectedValue(new Error("ERR_MARKDOWN_FILE_NOT_FOUND")); renderTicket(); await screen.findByRole("button", { name: "Edit summary" }); window.dispatchEvent(new Event("focus")); await vi.waitFor(() => expect(api.checkEntityMtime).toHaveBeenCalled()); fireEvent.click(screen.getByRole("button", { name: "Refresh Markdown" })); expect(await screen.findByTestId("location")).toHaveTextContent("/error-markdown");
+    api.loadEntityDetail.mockResolvedValue(detail); api.checkEntityMtime.mockResolvedValue({ isModified: false, isDeleted: true }); api.reloadEntityMarkdown.mockRejectedValue(new Error("ERR_MARKDOWN_FILE_NOT_FOUND")); renderTicket(); await screen.findByRole("button", { name: "Edit summary" }); await focusWindow(); await vi.waitFor(() => expect(api.checkEntityMtime).toHaveBeenCalled()); fireEvent.click(screen.getByRole("button", { name: "Refresh Markdown" })); expect(await screen.findByTestId("location")).toHaveTextContent("/error-markdown");
   });
   it("TC-04-E2E-004 returns to the visualizer without losing model state", async () => {
     api.loadEntityDetail.mockResolvedValue(detail);
@@ -649,7 +653,7 @@ describe("SEQ-04 entity ticket", () => {
     api.checkEntityMtime.mockResolvedValue({ isModified: false, isDeleted: false, currentMtimeMs: 10 });
     await act(async () => { renderTicket(); });
     await screen.findByRole("button", { name: "Edit summary" });
-    window.dispatchEvent(new Event("focus"));
+    await focusWindow();
     await vi.waitFor(() => expect(api.checkEntityMtime).toHaveBeenCalledTimes(1));
     expect(api.loadHasmModelDb).not.toHaveBeenCalled();
     expect(api.reloadEntityMarkdown).not.toHaveBeenCalled();
@@ -705,7 +709,7 @@ describe("SEQ-04 entity ticket", () => {
     api.checkEntityMtime.mockResolvedValue({ isModified: false, isDeleted: true, currentMtimeMs: 0 });
     renderTicket();
     await screen.findByRole("button", { name: "Edit summary" });
-    window.dispatchEvent(new Event("focus"));
+    await focusWindow();
     expect(await screen.findByText("Markdown file deleted on disk")).toHaveAttribute("role", "status");
     expect(screen.getByRole("button", { name: "Refresh Markdown" })).toHaveClass("refresh-danger");
     expect(api.reloadEntityMarkdown).not.toHaveBeenCalled();
@@ -716,7 +720,7 @@ describe("SEQ-04 entity ticket", () => {
     api.reloadEntityMarkdown.mockRejectedValue(new Error("Verification failed: hasm_markdown exit code 2"));
     renderTicket();
     await screen.findByRole("button", { name: "Edit summary" });
-    window.dispatchEvent(new Event("focus"));
+    await focusWindow();
     await vi.waitFor(() => expect(screen.getByRole("button", { name: "Refresh Markdown" })).toHaveClass("refresh-alert"));
     fireEvent.click(screen.getByRole("button", { name: "Refresh Markdown" }));
     expect(await screen.findByText("Verification failed: hasm_markdown exit code 2")).toHaveAttribute("role", "status");
@@ -730,7 +734,7 @@ describe("SEQ-04 entity ticket", () => {
     api.reloadEntityMarkdown.mockResolvedValue({ ...detail, markdownBody: "# Fresh body", loadedMtimeMs: 99 });
     renderTicket();
     await screen.findByRole("button", { name: "Edit summary" });
-    window.dispatchEvent(new Event("focus"));
+    await focusWindow();
     await vi.waitFor(() => expect(screen.getByRole("button", { name: "Refresh Markdown" })).toHaveClass("refresh-alert"));
     fireEvent.click(screen.getByRole("button", { name: "Refresh Markdown" }));
     expect(await screen.findByText("Markdown refreshed.")).toHaveAttribute("role", "status");
