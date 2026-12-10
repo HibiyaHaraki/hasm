@@ -64,6 +64,8 @@ pub fn create_hasm_workspace(target_directory_path: String) -> Result<WorkspaceP
             .map_err(|error| format!("ERR_WORKSPACE_CREATION_FAILED: {error}"))?;
         ensure_schema(&connection)?;
 
+        // Close the schema connection before copying the SQLite snapshot on Windows.
+        drop(connection);
         fs::copy(&db_path, root.join("main.db"))
             .map_err(|error| format!("ERR_WORKSPACE_CREATION_FAILED: {error}"))?;
 
