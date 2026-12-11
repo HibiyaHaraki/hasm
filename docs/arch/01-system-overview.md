@@ -2,6 +2,9 @@
 
 This document explains the screen flow design, sequence mapping, React routing, state architecture, and complete CRUD / graph-binding lifecycle across the HASM Desktop Application (`hasm-desktop`).
 
+Form typography and inline add/remove controls follow the shared
+[HASM form and inline-action policy](../design-policy.md).
+
 FACT creation and Details editing distinguish **Instant** and **Interval**
 with an accessible two-state switch and no persisted mode flag. Instant mirrors
 the start into a disabled end field; Interval accepts ordered bounds. The approved optional end-time storage

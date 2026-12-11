@@ -307,13 +307,13 @@ three-minute CI limits, and native dispatch coverage (`TC-NAV-IPC-001`).
 
 | Test ID / target | Requirement | Test Type | Expected result |
 | --- | --- | --- | --- |
-| `TC-04-REACT-LINK-001` in `test/seq04.test.jsx` | `REQ-04-RULE-010`, `REQ-04-RULE-012` | Positive (Round Trip) | Every entity loads icons, adds URLs, saves ordered arrays, cancels to last save, and clears to `[]`. |
+| `TC-04-REACT-LINK-001` in `test/seq04.test.jsx` | `REQ-04-RULE-010`, `REQ-04-RULE-012` | Positive (Round Trip / Editor Layout) | Every entity loads icons, adds URLs, saves ordered arrays, cancels to last save, and clears to `[]`; editing shows the URL field and Remove control without rendering the URL a second time, and Add link includes a decorative plus. |
 | `TC-04-REACT-LINK-002` | `REQ-04-RULE-011`, `REQ-04-RULE-012` | Negative (Unsafe Input) | Database errors retain input; unsafe URLs never reach save IPC and have no clickable preview. |
-| `TC-04-REACT-LINK-003` | `REQ-04-RULE-012` | Negative (Opener Rejection) | Reference click calls OS opener with the stored URL; opener rejection is visible. |
+| `TC-04-REACT-LINK-003` | `REQ-04-RULE-012` | Negative (Opener Rejection) | Reference click calls OS opener with the stored URL; opener rejection is visible, and the Open action shares a row with the editable URL trigger. |
 | `TC-04-REACT-LINK-004` | `REQ-04-RULE-011`, `REQ-04-RULE-012` | Negative (Spoofed Hosts) | Scheme validation and exact/subdomain classification reject spoofed site names. |
 | `TC-04-REACT-LINK-005` | `REQ-04-RULE-012` | Positive (Draft Retention) | Markdown refresh retains unsaved URL edits. |
 | `TC-04-REACT-LINK-006` | `REQ-04-RULE-005`, `REQ-04-RULE-009`, `REQ-04-RULE-010`, `REQ-04-FUNC-212` | Negative (No Package Reload) | Save patches route-model URLs and invalidates verification without a package reload (`load_hasm_model_db` is never invoked). |
-| `TC-04-REACT-LINK-007` in `test/seq04.test.jsx` | `REQ-04-RULE-012` | Positive (Page HTML Favicon) | The validated page URL is sent through Tauri IPC and the same-origin icon data URI returned by Rust precedes external-link text. |
+| `TC-04-REACT-LINK-007` in `test/seq04.test.jsx` | `REQ-04-RULE-012` | Positive (Page HTML Favicon / No Duplicate Preview) | The validated page URL is sent through Tauri IPC and the same-origin icon data URI precedes external-link text in reading mode; entering edit mode shows only the URL field and Remove action. |
 | `TC-04-REACT-LINK-008` in `test/seq04.test.jsx` | `REQ-04-RULE-011`, `REQ-04-RULE-012` | Negative (Favicon Fallback) | Missing icons use the local site icon, and invalid URLs never invoke the favicon command. |
 | `TC-04-IPC-FAVICON-001` in `test/eval-04-ipc.test.js` | `REQ-04-RULE-012` | Positive (Invoke Contract) | The frontend forwards the page URL to `get_external_favicon`, which is registered by the production Tauri builder. |
 | `TC-04-RUST-FAVICON-001` in `external_favicon_commands::tests::resolves_relative_icon_links_from_the_page_head` | `REQ-04-RULE-012` | Positive (Same-Origin Icon Parse) | Relative same-origin icon paths and HTML `&amp;` query values resolve against the final page URL. |
@@ -337,6 +337,9 @@ Run `npm run test:eval-04`, `cargo test --manifest-path src-tauri/Cargo.toml --t
 These cover component -> JS invoke, native Tauri dispatch -> serde -> SQLite,
 and command registration separately. A packaged desktop/browser launch and
 visual inspection of every theme/mobile breakpoint remain manual checks.
+Manual form-design acceptance checks the larger editable-value text, smaller
+labels, visible favicon/logo gap, inline `Open` action, plus-prefixed add action,
+and consistently sized/centered red cross at desktop and narrow widths.
 
 | Test IDs covered | Executable test file / command | CI job |
 | --- | --- | --- |

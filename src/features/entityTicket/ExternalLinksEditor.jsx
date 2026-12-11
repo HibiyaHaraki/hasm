@@ -99,7 +99,7 @@ export function ExternalLinkPreview({ url, children, t = translateTicket }) {
   }
   return (
     <>
-      <a className="external-link-preview" href={url} target="_blank" rel="noopener noreferrer"
+      <a className="external-link-preview external-link-open btn btn-hasm-outline" href={url} target="_blank" rel="noopener noreferrer"
         onClick={open}>
         {children ?? <><ExternalLinkIcon url={url} site={site} t={t} /><span>{t(site.name)}: {url}</span></>}
       </a>
@@ -116,7 +116,7 @@ export function ExternalLinksView({ value, onEdit, disabled, t = translateTicket
       {value.map((url, index) => {
         const site = externalLinkSite(url);
         return (
-          <li key={`${index}-${url}`}>
+          <li key={`${index}-${url}`} className="external-link-item">
             <Button id={`ticket-link-read-${index}`} className="ticket-content-trigger external-link-value" disabled={disabled}
               aria-label={t("Edit external link {number}", { number: index + 1 })} onClick={onEdit}>
               <ExternalLinkIcon url={url} site={site} t={t} /><span>{url}</span>
@@ -147,22 +147,26 @@ export function ExternalLinksEditor({ value, onChange, disabled = false, autoFoc
           <div className="external-link-row" key={index}>
             <Form.Group controlId={`external-link-${index}`} className="external-link-field">
               <Form.Label>{t("Link {number}", { number: index + 1 })}</Form.Label>
-              <Form.Control type="url" required value={url} isInvalid={!valid} autoFocus={autoFocus && index === 0}
-                aria-describedby={!valid ? `external-link-error-${index}` : undefined}
-                onChange={(event) => onChange(value.map((item, position) => position === index ? event.target.value : item))} />
+              <div className="external-link-input-row">
+                <Form.Control type="url" required value={url} isInvalid={!valid} autoFocus={autoFocus && index === 0}
+                  aria-describedby={!valid ? `external-link-error-${index}` : undefined}
+                  onChange={(event) => onChange(value.map((item, position) => position === index ? event.target.value : item))} />
+                <Button type="button" className="btn-remove-cross" variant="outline-secondary"
+                  aria-label={t("Remove link {number}", { number: index + 1 })}
+                  onClick={() => onChange(value.filter((_, position) => position !== index))}>
+                  <span aria-hidden="true">×</span>
+                </Button>
+              </div>
               {!valid ? <Form.Control.Feedback type="invalid" id={`external-link-error-${index}`}>{t("Enter an absolute HTTP(S) URL without credentials or whitespace.")}</Form.Control.Feedback> : null}
             </Form.Group>
-            <Button type="button" className="btn-remove-cross" variant="outline-secondary"
-              aria-label={t("Remove link {number}", { number: index + 1 })}
-              onClick={() => onChange(value.filter((_, position) => position !== index))}>
-              <span aria-hidden="true">×</span>
-            </Button>
-            {valid ? <ExternalLinkPreview url={url} t={t} /> : null}
           </div>
         );
       })}
-      <Button type="button" className="btn-hasm-outline" variant="outline-secondary" autoFocus={autoFocus && value.length === 0}
-        onClick={() => onChange([...value, ""])}>{t("Add link")}</Button>
+      <Button type="button" className="btn-hasm-outline btn-add-item" variant="outline-secondary" autoFocus={autoFocus && value.length === 0}
+        onClick={() => onChange([...value, ""])}>
+        <span className="btn-add-item-mark" aria-hidden="true">+</span>
+        <span>{t("Add link")}</span>
+      </Button>
     </fieldset>
   );
 }

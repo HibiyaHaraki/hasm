@@ -621,6 +621,11 @@ Every ticket uses the shared `ExternalLinksEditor` to add, edit, remove, and ope
 multiple references. Save preserves order and full URL text; removing all rows
 sends `[]`. Cancel restores the last loaded/saved array. Save failures retain
 the user's input. Markdown refresh does not reset unsaved URL edits.
+In reading mode, the URL and its distinct **Open** action share one row. During
+editing, each row contains only the URL input and **Remove** control; a second
+URL preview is not rendered. Form sizing, icon spacing, `+ Add link`, and
+centered cross-button alignment follow the
+[shared design policy](../design-policy.md).
 
 Both frontend and backend reject non-HTTP(S), hostless, credential-bearing, or
 whitespace-containing URLs before persisting. The backend rejects malformed

@@ -159,7 +159,11 @@ describe("SEQ-08 entity creation navigation and forms", () => {
       </MemoryRouter>);
       fireEvent.click(screen.getByRole("button", { name: type }));
       expect(screen.queryByLabelText("Description")).not.toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: "Add link" }));
+      const addLinkButton = screen.getByRole("button", { name: "Add link" });
+      expect(addLinkButton).toHaveClass("btn-add-item");
+      expect(addLinkButton.querySelector(".btn-add-item-mark")).toHaveTextContent("+");
+      expect(addLinkButton.querySelector(".btn-add-item-mark")).toHaveAttribute("aria-hidden", "true");
+      fireEvent.click(addLinkButton);
       fireEvent.change(screen.getByLabelText("Link 1"), { target: { value: "https://example.org/source" } });
       fireEvent.click(screen.getByRole("button", { name: `Create ${type}` }));
       await vi.waitFor(() => expect(create).toHaveBeenCalledWith("C:/fixture.hasm", expect.objectContaining({ link: ["https://example.org/source"] })));

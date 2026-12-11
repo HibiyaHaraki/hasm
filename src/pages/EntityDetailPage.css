@@ -29,10 +29,22 @@
   --base-font-size: 18px;
 }
 
-.ticket-page .btn,
+.ticket-page .btn:not(.btn-remove-cross) {
+  font: inherit;
+}
+
 .ticket-page .form-control,
 .ticket-page .form-select {
-  font: inherit;
+  font-family: inherit;
+  font-size: 1.05em;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.ticket-page .ticket-form .form-label {
+  font-size: 0.84em;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 .ticket-toolbar {

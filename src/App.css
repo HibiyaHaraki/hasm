@@ -33,6 +33,9 @@ p {
   color: var(--theme-input-text);
   background-color: var(--theme-input-bg);
   border-color: var(--theme-border);
+  font-size: 1.05em;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .form-select option {
@@ -73,7 +76,23 @@ p {
 }
 
 .form-label {
+  font-size: 0.84em;
+  font-weight: 700;
+  line-height: 1.3;
   letter-spacing: 0.03em;
+}
+
+.app-shell .experience-multi > label {
+  font-size: 0.84em;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.03em;
+}
+
+.app-shell .experience-multi-search input {
+  font-size: 1.05em;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 /* Bootstrap's badge foreground must follow the picker theme, including light patterns. */
@@ -109,23 +128,23 @@ p {
 }
 
 /* Shared icon-only affordance for per-item removal across host and picker controls. */
-.btn-remove-cross,
+.btn.btn-remove-cross,
 .experience-multi .experience-multi-badge button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 1.75rem;
-  width: 1.75rem;
-  height: 1.75rem;
-  min-width: 1.75rem;
-  min-height: 1.75rem;
+  flex: 0 0 1.8rem;
+  width: 1.8rem;
+  height: 1.8rem;
+  min-width: 1.8rem;
+  min-height: 1.8rem;
   margin: 0;
   padding: 0;
   border: 0;
   border-radius: 0;
   color: var(--hasm-remove-icon);
   background-color: transparent;
-  font-size: 1.3rem;
+  font-size: 1.5rem;
   font-weight: 700;
   line-height: 1;
   text-decoration: none;

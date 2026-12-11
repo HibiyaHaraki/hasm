@@ -547,18 +547,26 @@ describe("SEQ-04 entity ticket", () => {
       expect(screen.getByRole("button", { name: "Edit external link 2" }).querySelector(".external-link-favicon"))
         .toHaveAttribute("src", "data:image/png;base64,Zm9v");
       fireEvent.click(screen.getByRole("button", { name: "Edit external link 1" }));
-      fireEvent.click(screen.getByRole("button", { name: "Add link" }));
+      const addLinkButton = screen.getByRole("button", { name: "Add link" });
+      expect(addLinkButton).toHaveClass("btn-add-item");
+      expect(addLinkButton.querySelector(".btn-add-item-mark")).toHaveTextContent("+");
+      expect(addLinkButton.querySelector(".btn-add-item-mark")).toHaveAttribute("aria-hidden", "true");
+      expect(screen.getByLabelText("Link 1")).toHaveValue(original[0]);
+      expect(screen.getByRole("button", { name: "Remove link 1" })).toBeInTheDocument();
+      expect(document.querySelector(".external-link-preview")).toBeNull();
+      expect(screen.queryByText(original[0], { exact: true })).not.toBeInTheDocument();
+      fireEvent.click(addLinkButton);
       fireEvent.change(screen.getByLabelText("Link 3"), { target: { value: "https://example.org/page?a=1#part" } });
-      await vi.waitFor(() => expect(screen.getByRole("link", { name: "Web page: https://example.org/page?a=1#part" })
-        .querySelector(".external-link-favicon")).toHaveAttribute("src", "data:image/png;base64,Zm9v"));
+      expect(document.querySelector(".external-link-preview")).toBeNull();
+      expect(screen.queryByText("https://example.org/page?a=1#part", { exact: true })).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
       await vi.waitFor(() => expect(api.saveEntityDetail).toHaveBeenCalledWith(type, "C:/demo", {
         link: [...original, "https://example.org/page?a=1#part"], [`${type.toLowerCase()}Name`]: "Original",
       }));
       fireEvent.click(await screen.findByRole("button", { name: "Edit external link 1" }));
       fireEvent.change(screen.getByLabelText("Link 1"), { target: { value: "https://google.com/search?q=HASM" } });
-      await vi.waitFor(() => expect(screen.getByRole("link", { name: "Google: https://google.com/search?q=HASM" })
-        .querySelector(".external-link-favicon")).toHaveAttribute("src", "data:image/png;base64,Zm9v"));
+      expect(document.querySelector(".external-link-preview")).toBeNull();
+      expect(screen.queryByText("https://google.com/search?q=HASM", { exact: true })).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
       expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Edit external link 1" }));
@@ -569,7 +577,7 @@ describe("SEQ-04 entity ticket", () => {
       cleanup(); vi.resetAllMocks();
     }
   });
-  it("TC-04-REACT-LINK-007 fetches page-declared favicons through IPC and displays the returned data URI", async () => {
+  it("TC-04-REACT-LINK-007 loads page favicons in reading mode without duplicating URLs in the editor", async () => {
     const url = "https://example.org/articles?id=private#section";
     const favicon = "data:image/png;base64,aWNvbg==";
     api.getExternalFavicon.mockResolvedValue(favicon);
@@ -584,10 +592,10 @@ describe("SEQ-04 entity ticket", () => {
     expect(linkText.firstElementChild).toBe(linkText.querySelector(".external-link-favicon"));
 
     fireEvent.click(linkText);
-    const editorPreview = await screen.findByRole("link", {
-      name: `Web page: ${url}`,
-    });
-    await vi.waitFor(() => expect(editorPreview.firstElementChild).toHaveAttribute("src", favicon));
+    expect(screen.getByLabelText("Link 1")).toHaveValue(url);
+    expect(document.querySelector(".external-link-preview")).toBeNull();
+    expect(screen.queryByText(url, { exact: true })).not.toBeInTheDocument();
+    expect(api.getExternalFavicon).toHaveBeenCalledTimes(1);
   });
   it("TC-04-REACT-LINK-008 falls back to local icons when page favicon lookup fails or URLs are invalid", async () => {
     api.getExternalFavicon.mockImplementation((url) => Promise.resolve(
@@ -634,6 +642,9 @@ describe("SEQ-04 entity ticket", () => {
     openUrl.mockRejectedValue(new Error("Browser unavailable"));
     renderTicket();
     const link = await screen.findByRole("link", { name: /Open link 1:/ });
+    const editableLink = screen.getByRole("button", { name: "Edit external link 1" });
+    expect(link).toHaveClass("external-link-open", "btn-hasm-outline");
+    expect(link.closest("li")).toBe(editableLink.closest("li"));
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
     fireEvent.click(link);
     expect(openUrl).toHaveBeenCalledWith("https://x.com/ada/status/1");

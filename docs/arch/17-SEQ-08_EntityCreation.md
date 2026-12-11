@@ -98,6 +98,10 @@ All four creation forms share the external URL editor described in
 in the new entity row. The auto-generated PERSON root EXPERIENCE starts with its
 own empty array; PERSON URLs are not copied into it. Workspace scaffolding and
 creation reuse `service::ensure_schema`, including legacy-column migration.
+The editor uses the shared form typography, visible `+ Add link` action, and
+centered cross-only removal control from the
+[HASM form and inline-action policy](../design-policy.md); editing does not add
+a duplicate rendered URL preview.
 
 Set `VITE_ENABLE_SECURITY_LEVEL=false` when building the frontend to hide
 security-level inputs on the four creation forms. The default and `true` keep

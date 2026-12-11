@@ -50,6 +50,9 @@ long selected badge titles at 375px and 1200px in light/dark themes: neither
 the document nor badge text may overflow horizontally. Opening each FACT or
 EXPERIENCE field must focus the first-row dropdown search; Escape must restore
 field focus while retaining badges.
+Also check the shared input/label size hierarchy, favicon/logo spacing,
+plus-prefixed add controls, and centered red cross sizing in creation and
+initialization forms.
 
 External URLs (`REQ-08-016`) are covered by `TC-08-REACT-LINK-001` in
 `test/seq08.test.jsx` (all four creation payloads include the editor's array) and
@@ -85,7 +88,7 @@ Entity creation coverage for `REQ-08-017` / `REQ-08-018`:
 | `TC-08-IPC-PICKER-001` (FACT and EXPERIENCE) | `test/experience-picker-ipc.test.jsx` | Real creation controls filter and select multiple titles and invoke the existing creation commands with UUID arrays. |
 | `TC-08-IPC-DATE-001` | `test/date-input-ipc.test.jsx` | Calendar-only FACT start/end controls send selected dates through the real creation invoke. |
 | `TC-08-REACT-REL-002` (FACT and EXPERIENCE) | `test/seq08.test.jsx` | Clearing selection sends `[]`; failures remain visible; no EXPERIENCE records produce a disabled explicit empty state. |
-| `TC-08-REACT-LINK-001` | `test/seq08.test.jsx` | All four creation forms omit Description controls and submit empty description fields alongside external URLs. |
+| `TC-08-REACT-LINK-001` | `test/seq08.test.jsx` | All four creation forms omit Description controls, use the shared `+ Add link` affordance, and submit empty description fields alongside external URLs. |
 | `TC-08-IPC-REL-001` / `TC-08-IPC-MARKDOWN-001` / `TC-05-CLI-CREATE-001` | `entity_creation_persists_selected_experiences_and_default_markdown` in `src-tauri/tests/model_initialization_ipc.rs` | Real registered commands create all four entity types; reloaded EXPERIENCE parent and FACT membership arrays each retain both selected UUIDs; each generated Markdown preserves the FrontMatter name, includes its title and type-specific creation-input rows, matches detail IPC output, and loads through the actual editor binary's verify/preview commands. |
 
 LINK search coverage for `REQ-08-019` in `test/seq08.test.jsx`:
@@ -167,7 +170,7 @@ to the requirements it verifies, with its Positive/Negative classification.
 | `TC-08-IPC-SEC-002` | `REQ-08-014` | Positive (Enabled Controls) | `test/experience-picker-ipc.test.jsx` — all four entity types | With the flag true each visible input sends the edited level through the real JS invoke. |
 | `TC-08-IPC-SEC-003` | `REQ-08-014` | Positive (Default Controls) | `test/experience-picker-ipc.test.jsx` — unset flag | The default build exposes the existing level input at 1. |
 | **`TC-08-REACT-006`** | `REQ-08-015` | Negative (Bootstrap Failure and Duplicate Submission) | `test/seq08.test.jsx` — `TC-08-REACT-006 reports creation errors and blocks duplicate submissions` | Pending confirmation sends exactly one invoke, blocks editing, surfaces the backend error, and performs no model reload. |
-| **`TC-08-REACT-LINK-001`** | `REQ-08-016` `REQ-08-018` | Positive (URL Arrays and Default Description) | `test/seq08.test.jsx` — `TC-08-REACT-LINK-001 includes URL arrays in all four creation payloads` | All four payloads carry the entered `link` array and an empty description field; no Description control is rendered. |
+| **`TC-08-REACT-LINK-001`** | `REQ-08-016` `REQ-08-018` | Positive (URL Arrays and Default Description) | `test/seq08.test.jsx` — `TC-08-REACT-LINK-001 includes URL arrays in all four creation payloads` | All four payloads carry the entered `link` array and an empty description field; no Description control is rendered, and the shared add button has a decorative plus mark. |
 | **`TC-08-REACT-REL-001`** | `REQ-08-011` `REQ-08-017` | Positive (EXPERIENCE Multi-Select) | `test/seq08.test.jsx` — `TC-08-REACT-REL-001 ... lists all experiences and submits multiple selected UUIDs` (FACT and EXPERIENCE) | All EXPERIENCE records listed with search and keyboard toggling; selections survive type switches and serialize as UUID arrays into `experienceIds` / `parentExperienceIds`. |
 | **`TC-08-IPC-PICKER-001`** | `REQ-08-017` | Positive (Picker Through Real Invoke) | `test/experience-picker-ipc.test.jsx` — `TC-08-IPC-PICKER-001 ... sends selected UUIDs from the actual form` | The actual creation form filters, multi-selects, and passes UUID arrays through the real creation invoke. |
 | **`TC-08-REACT-REL-002`** | `REQ-08-017` | Negative (Empty List, Cleared Selection, Creation Failure) | `test/seq08.test.jsx` — `TC-08-REACT-REL-002 ... supports clearing a selection and empty experience lists` | Clear sends `[]`, the creation failure alert stays visible, and an empty EXPERIENCE list shows a disabled explicit empty state. |
