@@ -8,7 +8,7 @@ This document provides the detailed architectural specification for invoking the
 
 ## Build and Runtime Contract
 
-`npm run build:markdown` builds the corrected `src-tauri/hasm_markdown` submodule and copies its release output `hasm_markdown.exe` to `src-tauri/binaries/hasm_markdown.exe`. Distribution builds package that staged file as a Tauri resource. SEQ-01 validates the packaged resource in distribution builds; SEQ-05 resolves the resource first and uses the same staged file as a development fallback.
+`npm run build:markdown` uses the editor's `tauri build --no-bundle` production pipeline to build its frontend and executable, then copies the release output `hasm_markdown.exe` to `src-tauri/binaries/hasm_markdown.exe`. This embeds the editor frontend instead of connecting to the host's Vite server. Distribution builds package that staged file as a Tauri resource. SEQ-01 validates the packaged resource in distribution builds; SEQ-05 resolves the resource first and uses the same staged file as a development fallback.
 
 The launch button is located beside Refresh in the rendered Markdown preview
 header on every entity ticket. Clicking non-link Markdown content or pressing

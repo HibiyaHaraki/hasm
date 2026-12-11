@@ -9,7 +9,7 @@ Code locations come from `[REQ-...]` comment tags on exported functions,
 classes, Rust `pub` items, and Tauri commands.
 
 - Requirements: **357**
-- Test cases: **582**
+- Test cases: **585**
 - Tagged code items: **191 / 191**
 
 ## docs/req/10-REQ-01_AppLaunch_AppValidation.md
@@ -44,7 +44,7 @@ classes, Rust `pub` items, and Tauri commands.
 | `REQ-01-FUNC-205` | `src/pages/AppBootGatePage.jsx:36` AppBootGatePage | `TC-01-REACT-017` | `TC-01-E2E-005`<br/>`TC-01-REACT-006`<br/>`TC-01-REACT-007` |
 | `REQ-01-FUNC-206` | `src/pages/AppBootGatePage.jsx:36` AppBootGatePage | `TC-01-REACT-002` | `TC-01-REACT-019` |
 | `REQ-01-FUNC-207` | `src-tauri/src/hasm/app_commands.rs:14` validate_hasm_markdown_app | `TC-01-RUST-009` | `TC-01-RUST-006` |
-| `REQ-01-FUNC-208` | — | `TC-01-DEV-001` | `TC-01-DEV-002` |
+| `REQ-01-FUNC-208` | — | `TC-01-DEV-001`<br/>`TC-01-DEV-003` | `TC-01-DEV-002`<br/>`TC-01-DEV-004` |
 | `REQ-01-FUNC-301` | `src/features/hasm/api.js:19` validateAppVersion<br/>`src/pages/AppBootGatePage.jsx:36` AppBootGatePage | `TC-01-E2E-001`<br/>`TC-01-REACT-002` | `TC-01-REACT-020` |
 | `REQ-01-FUNC-302` | `src-tauri/src/hasm/app_commands.rs:24` validate_app_version | `TC-01-RUST-003` | `TC-01-RUST-015` |
 | `REQ-01-FUNC-303` | `src-tauri/src/hasm/app_commands.rs:24` validate_app_version | `TC-01-RUST-003` | `TC-01-E2E-008` |
@@ -299,7 +299,7 @@ classes, Rust `pub` items, and Tauri commands.
 
 | Requirement | Code references | Positive tests | Negative tests |
 | --- | --- | --- | --- |
-| `REQ-05-RULE-001` | `src-tauri/src/hasm/external_editor_commands.rs:19` launch_external_markdown_app | `TC-05-E2E-001`<br/>`TC-05-RUST-007` | `TC-05-RUST-004` |
+| `REQ-05-RULE-001` | `src-tauri/src/hasm/external_editor_commands.rs:19` launch_external_markdown_app | `TC-05-E2E-001`<br/>`TC-05-NATIVE-001`<br/>`TC-05-RUST-007` | `TC-05-RUST-004` |
 | `REQ-05-RULE-002` | `src/features/hasm/api.js:188` launchExternalMarkdownApp<br/>`src-tauri/src/hasm/external_editor_commands.rs:19` launch_external_markdown_app | `TC-05-E2E-001`<br/>`TC-05-RUST-009` | `TC-05-RUST-010` |
 | `REQ-05-RULE-003` | `src-tauri/src/hasm/external_editor_commands.rs:19` launch_external_markdown_app | `TC-05-E2E-001`<br/>`TC-05-RUST-002` | `TC-05-RUST-008` |
 | `REQ-05-RULE-004` | — | `TC-05-RUST-011` | `TC-05-RUST-006`<br/>`TC-05-RUST-012` |
@@ -309,7 +309,7 @@ classes, Rust `pub` items, and Tauri commands.
 | `REQ-05-DATA-002` | `src-tauri/src/hasm/types.rs:155` LaunchExternalAppPayload | `TC-05-RUST-001` | `TC-05-RUST-014` |
 | `REQ-05-DATA-003` | — | `TC-05-RUST-001` | `TC-05-RUST-013` |
 | `REQ-05-FUNC-101` | `src/features/entityTicket/MarkdownPanel.jsx:19` MarkdownPanel<br/>`src/features/hasm/api.js:188` launchExternalMarkdownApp | `TC-05-E2E-001`<br/>`TC-05-REACT-001`<br/>`TC-05-REACT-006`<br/>`TC-05-REACT-007` | `TC-05-REACT-008` |
-| `REQ-05-FUNC-102` | `src-tauri/src/hasm/external_editor_commands.rs:19` launch_external_markdown_app | `TC-05-RUST-002` | `TC-05-RUST-008` |
+| `REQ-05-FUNC-102` | `src-tauri/src/hasm/external_editor_commands.rs:19` launch_external_markdown_app | `TC-05-NATIVE-001`<br/>`TC-05-RUST-002` | `TC-05-RUST-008` |
 | `REQ-05-FUNC-103` | `src-tauri/src/hasm/external_editor_commands.rs:19` launch_external_markdown_app | `TC-05-RUST-002` | `TC-05-REACT-002`<br/>`TC-05-RUST-003` |
 | `REQ-05-FUNC-104` | — | `TC-05-REACT-009` | `TC-05-REACT-002` |
 | `REQ-05-FUNC-105` | `src-tauri/src/hasm/external_editor_commands.rs:19` launch_external_markdown_app | `TC-05-RUST-007` | `TC-05-RUST-004` |

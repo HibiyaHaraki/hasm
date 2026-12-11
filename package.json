@@ -24,6 +24,7 @@
     "test:robustness": "vitest run test/navigation-robustness.test.jsx --maxWorkers=1 --testTimeout=5000 --hookTimeout=5000 --reporter=verbose",
     "test:traceability": "node ./scripts/check-traceability.mjs",
     "test:dev-markdown-launch": "node ./scripts/check-dev-markdown-launch.mjs",
+    "test:markdown-native": "node ./scripts/check-markdown-native-launch.mjs",
     "build:traceability": "node ./scripts/check-traceability.mjs --write",
     "test:seq-md-01": "npm run test:eval-01",
     "test:seq-md-02": "npm run test:eval-02",
