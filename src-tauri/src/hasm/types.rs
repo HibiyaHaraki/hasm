@@ -69,6 +69,10 @@ pub struct LayoutFilterRequest {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Node3dGeometry {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fact_endpoint: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fact_time: Option<String>,
     pub id: String,
     pub entity_type: String,
     pub label: String,

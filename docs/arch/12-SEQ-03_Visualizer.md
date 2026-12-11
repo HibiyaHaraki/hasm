@@ -6,11 +6,43 @@ This document details the visual concept, 3D space mapping logic, state validati
 
 ## 1. Visual & Conceptual Metaphor: Git-like 3D Timeline
 
+### Instant and Interval FACTs (REQ-03-RULE-022)
+
+The existing FACT identity and `occurredAt` start remain unchanged. The approved
+optional `endTime` extension is loaded from SQLite, not parsed from Markdown.
+Equal normalized timestamps or a missing end represent an Instant. A later end
+represents an Interval; invalid or reversed intervals fail layout explicitly.
+Native `compute_visualizer_layout` and the package's JS fallback expand every
+interval into start/end events before computing branch extents. Both endpoints
+retain the FACT UUID, direct/reflected status, `factEndpoint` (`start`/`end`),
+and `factTime` for labels. Instant nodes omit `factEndpoint`.
+
+When any interval is present, all endpoint events are sorted by absolute
+timestamp, UUID, then start-before-end. SequentialIndex uses successive slots;
+Linear uses `(1 + elapsedDays/30) * step`, and Logarithmic uses
+`(1 + log10(elapsedDays+1)) * step`. Without intervals, existing mapping remains.
+Each placement emits one `FACT_INTERVAL` line joining its endpoints. SVG draws
+a noninteractive 10px band at alpha 0.22; Three.js uses a thin transparent tube
+at the same alpha, with depth writes disabled. The band/tube is wider than the
+EXPERIENCE trunk so it remains visible without hiding other markers.
+
+LINK generation expands each entity pair over its direct point sets: one point
+for an Instant, two for an Interval. This produces two Instant/Interval lines
+or four Interval/Interval lines with the original LINK ID. `linkGeometry`
+preserves each line's FACT coordinate instead of resolving all copies by UUID
+to the final node; EXPERIENCE coordinates remain viewport-aware.
+
+Both title tables and SVG use endpoint-aware row keys (`UUID` and `UUID:end`).
+Reflections share these rows, and either endpoint still opens the same FACT.
+Render budgeting keeps/drops complete FACT groups, including reflections, so
+no orphan end or duration span remains. XY distribution still aggregates FACT
+relationships onto EXPERIENCEs. See EVAL-03 interval IPC and renderer cases.
+
 The HASM 3D Visualizer represents life experiences and activities in a three-dimensional space by leveraging a **Git Branch & Commit metaphor**:
 
 * **PERSON (No Dedicated Line):** `PERSON` does not render its own node, mesh, or line. Each `EXPERIENCE` node carries its owning PERSON's name, so hovering or clicking an EXPERIENCE trunk also identifies the PERSON it belongs to.
 * **EXPERIENCE (Git Branches):** Each `EXPERIENCE` entity is rendered as a continuous parallel line fixed on the **XY plane** and extending along the **Z-axis**, without a separate node mesh. Hovering or clicking the line identifies the EXPERIENCE and its owning PERSON.
-* **FACT (Git Commits):** Each `FACT` entity is rendered as a cube stationed directly on its parent `EXPERIENCE` branch at a specific Z-coordinate calculated from its time metadata. A directly registered FACT is opaque; a recursively reflected child FACT is translucent, so direct commits are visually emphasized.
+* **FACT (Git Commits):** An Instant FACT uses one marker; an Interval uses start/end markers joined by the translucent duration span above. Direct placements use solid spheres/circles, and ancestor reflections use hollow rings/circles.
 * **LINK (Relationships):** Every unordered pair of distinct, renderable FACT/EXPERIENCE endpoints in a LINK is emitted as a straight dashed line in both 2D (SVG paths) and 3D (Three.js lines). Four eligible endpoints produce six segments. PERSON, missing endpoints, and EXPERIENCEs without a timeline are excluded without discarding other valid pairs; repeated endpoint IDs do not create duplicate or self segments. FACT-FACT segments connect direct FACT projections. FACT-EXPERIENCE segments attach to the nearest visible timeline point; EXPERIENCE-EXPERIENCE segments start nearest the viewport center on the source timeline and end nearest that point on the target timeline. View changes recompute attachments. Every segment carries the original LINK ID for ticket navigation and endpoint `fromId`/`toId` for geometry and hover. Highlighting uses separate node-level `linkedEntityIds`, so highlighted FACTs alone do not prove that LINK geometry resolved.
 * **Creation Toolbar:** Persistent 3D control bar providing direct access to **`Create PERSON`**, **`Create EXPERIENCE`**, **`Create FACT`**, and **`Create LINK`** modals.
 
@@ -70,6 +102,18 @@ the existing scope, layout and workspace state.
 ## 2. Sequence Architecture Chapters
 
 ### Navigation and Watchdog Ownership
+
+After the temporary demo is verified and its first layout succeeds,
+`VisualizerPage` opens a four-step Joyride tour covering workspace and
+entity creation, entity detail navigation, and the ticket's Extended commit
+graph. The workspace step warns that switching deletes the demo and its edits;
+the other steps spotlight the entity creation control or graph. Back, Next,
+Finish, Skip and Escape do not navigate or mutate the model. The frontend
+records the demo path in session storage when the tour first opens, so returning
+from a ticket does not restart it; **Replay tour** is available on that demo's
+graph. The tour is not shown for other workspaces or a failed layout. All
+tour colors use the active theme; no visualizer submodule changes or IPC
+contracts are required.
 
 `HasmVisualizerComponent` accepts an optional `initialViewState` and returns a
 snapshot as the second node-selection callback argument. `VisualizerPage` carries

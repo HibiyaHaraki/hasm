@@ -12,6 +12,10 @@ const detail = { name: "Original", markdownBody: "# Detail", loadedMtimeMs: 10, 
 function LocationProbe() { const location = useLocation(); return <output data-testid="location">{location.pathname}{location.state?.model ? ":model" : ""}</output>; }
 function SavedStateProbe() { const location = useLocation(); return <output data-testid="saved-state">{JSON.stringify(location.state)}</output>; }
 function renderTicket(entityType = "PERSON", state = { path: "C:/demo" }) { return render(<MemoryRouter initialEntries={[{ pathname: `/entity-detail/${entityType}/id-1`, state }]}><Routes><Route path="/entity-detail/:entityType/:entityId" element={<EntityDetailPage />} /><Route path="/error-model" element={<LocationProbe />} /><Route path="/error-markdown" element={<LocationProbe />} /><Route path="/visualizer" element={<LocationProbe />} /><Route path="/select" element={<LocationProbe />} /></Routes></MemoryRouter>); }
+// [REQ-04-FUNC-301] Flush pending passive effects before dispatching window focus so the
+// ticket-bound freshness listener is registered; otherwise the stale (!ticket) listener
+// from the loading render can swallow the event and the mtime check never runs (flaky).
+async function focusWindow() { await act(async () => {}); window.dispatchEvent(new Event("focus")); }
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 beforeEach(() => { api.computeVisualizerLayout.mockResolvedValue({ nodes3d: [], lines3d: [], warnings: [] }); });
 describe("SEQ-04 entity ticket", () => {
@@ -131,10 +135,10 @@ describe("SEQ-04 entity ticket", () => {
     const expected = options ? new Intl.DateTimeFormat("ja-JP", options).format(new Date(occurredAt)) : occurredAt;
     expect(within(screen.getByRole("region", { name: "詳細" })).getByText(expected)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "詳細を編集" }));
-    expect(screen.getByLabelText("発生日時")).toHaveValue(options ? occurredAt.slice(0, 10) : "");
-    fireEvent.change(screen.getByLabelText("発生日時"), { target: { value: "2026-11-01" } });
+    expect(screen.getByLabelText("開始日")).toHaveValue(options ? occurredAt.slice(0, 10) : "");
+    fireEvent.change(screen.getByLabelText("開始日"), { target: { value: "2026-11-01" } });
     fireEvent.change(screen.getByLabelText("言語"), { target: { value: "en" } });
-    expect(screen.getByLabelText("Occurred at")).toHaveValue("2026-11-01");
+    expect(screen.getByLabelText("Start date")).toHaveValue("2026-11-01");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(api.saveEntityDetail).not.toHaveBeenCalled();
   });
@@ -230,7 +234,7 @@ describe("SEQ-04 entity ticket", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Edit details" }));
     expect(screen.getByRole("form", { name: "Edit details" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
-    const input = screen.getByLabelText({ PERSON: "Birthday", EXPERIENCE: "Owner person", FACT: "Occurred at", LINK: "Relationship type" }[type]);
+    const input = screen.getByLabelText({ PERSON: "Birthday", EXPERIENCE: "Owner person", FACT: "Start date", LINK: "Relationship type" }[type]);
     expect(input).toHaveFocus();
     fireEvent.change(input, { target: { value: input.type === "date" ? "2024-02-29" : "Discard this" } });
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -428,7 +432,7 @@ describe("SEQ-04 entity ticket", () => {
   it.each([
     ["PERSON", { personName: "Original", birthday: "", die: "", linkIds: [] }, "Birthday", "1815-12-10", { birthday: "1815-12-10", die: "", linkIds: [] }],
     ["EXPERIENCE", { experienceName: "Original", personId: "11111111-1111-1111-1111-111111111111", parentExperienceIds: [], linkIds: [] }, "Owner person", "22222222-2222-2222-2222-222222222222", { personId: "22222222-2222-2222-2222-222222222222", parentExperienceIds: [], linkIds: [] }],
-    ["FACT", { factName: "Original", occurredAt: "", experienceIds: [], personIds: [], linkIds: [] }, "Occurred at", "2026-10-29", { occurredAt: "2026-10-29", experienceIds: [], personIds: [], linkIds: [] }],
+    ["FACT", { factName: "Original", occurredAt: "", experienceIds: [], personIds: [], linkIds: [] }, "Start date", "2026-10-29", { occurredAt: "2026-10-29", endTime: "2026-10-29", experienceIds: [], personIds: [], linkIds: [] }],
     ["LINK", { linkName: "Original", linkType: "references", relatedIds: [] }, "Relationship type", "supports", { linkType: "supports", relatedIds: [] }],
   ])("TC-04-REACT-INLINE-003 edits typed %s details without changing summary, Markdown or external links", async (type, metadata, label, value, patch) => {
     const stored = { ...metadata, link: ["https://example.org"], markdown: "# Unchanged", markdownPath: "entity/main.md" };
@@ -622,7 +626,7 @@ describe("SEQ-04 entity ticket", () => {
     }
   });
   it("TC-04-REACT-007 and TC-04-REACT-009 highlight deletion and route refresh failure", async () => {
-    api.loadEntityDetail.mockResolvedValue(detail); api.checkEntityMtime.mockResolvedValue({ isModified: false, isDeleted: true }); api.reloadEntityMarkdown.mockRejectedValue(new Error("ERR_MARKDOWN_FILE_NOT_FOUND")); renderTicket(); await screen.findByRole("button", { name: "Edit summary" }); window.dispatchEvent(new Event("focus")); await vi.waitFor(() => expect(api.checkEntityMtime).toHaveBeenCalled()); fireEvent.click(screen.getByRole("button", { name: "Refresh Markdown" })); expect(await screen.findByTestId("location")).toHaveTextContent("/error-markdown");
+    api.loadEntityDetail.mockResolvedValue(detail); api.checkEntityMtime.mockResolvedValue({ isModified: false, isDeleted: true }); api.reloadEntityMarkdown.mockRejectedValue(new Error("ERR_MARKDOWN_FILE_NOT_FOUND")); renderTicket(); await screen.findByRole("button", { name: "Edit summary" }); await focusWindow(); await vi.waitFor(() => expect(api.checkEntityMtime).toHaveBeenCalled()); fireEvent.click(screen.getByRole("button", { name: "Refresh Markdown" })); expect(await screen.findByTestId("location")).toHaveTextContent("/error-markdown");
   });
   it("TC-04-E2E-004 returns to the visualizer without losing model state", async () => {
     api.loadEntityDetail.mockResolvedValue(detail);
@@ -649,7 +653,7 @@ describe("SEQ-04 entity ticket", () => {
     api.checkEntityMtime.mockResolvedValue({ isModified: false, isDeleted: false, currentMtimeMs: 10 });
     await act(async () => { renderTicket(); });
     await screen.findByRole("button", { name: "Edit summary" });
-    window.dispatchEvent(new Event("focus"));
+    await focusWindow();
     await vi.waitFor(() => expect(api.checkEntityMtime).toHaveBeenCalledTimes(1));
     expect(api.loadHasmModelDb).not.toHaveBeenCalled();
     expect(api.reloadEntityMarkdown).not.toHaveBeenCalled();
@@ -705,7 +709,7 @@ describe("SEQ-04 entity ticket", () => {
     api.checkEntityMtime.mockResolvedValue({ isModified: false, isDeleted: true, currentMtimeMs: 0 });
     renderTicket();
     await screen.findByRole("button", { name: "Edit summary" });
-    window.dispatchEvent(new Event("focus"));
+    await focusWindow();
     expect(await screen.findByText("Markdown file deleted on disk")).toHaveAttribute("role", "status");
     expect(screen.getByRole("button", { name: "Refresh Markdown" })).toHaveClass("refresh-danger");
     expect(api.reloadEntityMarkdown).not.toHaveBeenCalled();
@@ -716,7 +720,7 @@ describe("SEQ-04 entity ticket", () => {
     api.reloadEntityMarkdown.mockRejectedValue(new Error("Verification failed: hasm_markdown exit code 2"));
     renderTicket();
     await screen.findByRole("button", { name: "Edit summary" });
-    window.dispatchEvent(new Event("focus"));
+    await focusWindow();
     await vi.waitFor(() => expect(screen.getByRole("button", { name: "Refresh Markdown" })).toHaveClass("refresh-alert"));
     fireEvent.click(screen.getByRole("button", { name: "Refresh Markdown" }));
     expect(await screen.findByText("Verification failed: hasm_markdown exit code 2")).toHaveAttribute("role", "status");
@@ -730,7 +734,7 @@ describe("SEQ-04 entity ticket", () => {
     api.reloadEntityMarkdown.mockResolvedValue({ ...detail, markdownBody: "# Fresh body", loadedMtimeMs: 99 });
     renderTicket();
     await screen.findByRole("button", { name: "Edit summary" });
-    window.dispatchEvent(new Event("focus"));
+    await focusWindow();
     await vi.waitFor(() => expect(screen.getByRole("button", { name: "Refresh Markdown" })).toHaveClass("refresh-alert"));
     fireEvent.click(screen.getByRole("button", { name: "Refresh Markdown" }));
     expect(await screen.findByText("Markdown refreshed.")).toHaveAttribute("role", "status");

@@ -2,6 +2,20 @@
 
 ## 1. Data Contracts & Time Constraints
 
+### FACT timing selection
+
+FACT creation shares `FactTimeFields` with ticket Details (SEQ-04). The default
+is **Instant**: the end calendar is disabled, displays the start date, and
+the submitted `endTime` equals the complete `startTime`. **Interval** enables
+both calendars and blocks missing/equal/reversed dates before invocation.
+The existing `create_fact` request shape is unchanged; no mode flag is sent.
+Rust independently validates and persists `startTime` as `occurredAt` and
+`endTime` in the approved optional end column, then generates the initial
+Markdown date table. Missing ends from older callers default to the start.
+The PERSON birth-date bootstrap likewise writes equal bounds.
+Existing creation logging, rollback and reload/navigation paths remain in use.
+See REQ-04-RULE-031 and the EVAL-04 registered-invoke interval tests.
+
 ### 1.1 IPC Data Definitions (Rust / TypeScript Interface)
 
 ```rust
@@ -91,7 +105,7 @@ backend validation, persistence contracts and existing data are unchanged.
 
 | Operation | Timeout Rule | Timeout Value | Timeout Action & Rollback |
 | --- | --- | --- | --- |
-| **Directory Selection & Workspace Scaffolding** (`create_hasm_workspace`) | Fixed Hard Timeout | **3,000 ms** | Delete partially created `.hasm` directory; return `ERR_WORKSPACE_CREATION_FAILED`. |
+| **Directory Selection & Workspace Scaffolding** (`create_hasm_workspace`) | Frontend Hard Timeout + Backend SLA Monitor | **3,000 ms** | Frontend `withTimeout` rejects the IPC after 3,000 ms. On a scaffolding failure Rust deletes the partially created `.hasm` directory and returns `ERR_WORKSPACE_CREATION_FAILED`; a fully scaffolded workspace that exceeds the SLA only logs a `[SEQ-MD-08][WORKSPACE]` warning and is never rolled back. |
 | **Entity Creation Transaction** (`create_person`, `create_fact`, etc.) | Fixed Hard Timeout | **5,000 ms** | `ROLLBACK` SQLite Transaction; delete generated UUID directory; return `ERR_ENTITY_CREATE_TIMEOUT`. |
 | **Link Integrity Check** (`create_link`) | Instant In-Memory | **< 5 ms** | Reject creation if source/target UUID missing from `HasmModel` memory or if `origin == target`.
 
@@ -160,7 +174,7 @@ sequenceDiagram
             Rust->>FS: Create lock file: .hasm/lock ({ "pid": current_pid })
         end
 
-        alt Scaffolding Failed or Timed Out
+        alt Scaffolding Failed
             FS-->>Rust: I/O or SQLite Init Error
             Rust->>FS: Rollback: Remove newly created workspace or scaffolded artifacts
             Rust-->>Bridge: Return Err(WorkspaceCreationError)
@@ -168,6 +182,7 @@ sequenceDiagram
             React->>React: Set Loading State { isCreatingWorkspace: false }
             React->>User: Display Toast Error ("Failed to scaffold new workspace.")
         else Scaffolding Succeeded
+            Note over Rust: SLA breach (> 3,000ms) only logs a [SEQ-MD-08][WORKSPACE] warning
             Rust-->>Bridge: Return Ok(WorkspacePathPayload)
             Bridge-->>React: Resolve Promise
             React->>Router: navigate('/loading-model', { state: { path: targetDirectoryPath } })

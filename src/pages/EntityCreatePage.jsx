@@ -16,11 +16,12 @@ import "../pages/PanelCard.css";
 import "./EntityFormPage.css";
 import { ExternalLinksEditor, isExternalUrl } from "../features/entityTicket/ExternalLinksEditor";
 import { createLogger } from "../hasm_logger/src/react/logger.js";
+import { isFactIntervalValid } from "../components/FactTimeFields";
 
 const ENTITY_TYPES = ["PERSON", "EXPERIENCE", "FACT", "LINK"];
 const logger = createLogger("entity-creation");
 
-// [REQ-04-RULE-010] [REQ-04-RULE-011] [REQ-08-023] Entity creation page (SEQ-MD-08): collects the shared
+// [REQ-04-RULE-031][REQ-04-RULE-010] [REQ-04-RULE-011] [REQ-08-023] Entity creation page (SEQ-MD-08): collects the shared
 // external `link: string[]` array for every entity type and rejects invalid HTTP(S) URLs
 // before any creation invoke is issued.
 function EntityCreatePage() {
@@ -53,6 +54,7 @@ function EntityCreatePage() {
     securityLevel: "1",
     startTime: "",
     endTime: "",
+    timeMode: "instant",
     experienceIds: [],
   });
   const [linkForm, setLinkForm] = useState({
@@ -91,6 +93,11 @@ function EntityCreatePage() {
       setStatusMessage("Each external link must be an absolute HTTP(S) URL without credentials or whitespace.");
       return;
     }
+    if (entityType === "FACT" && factForm.timeMode === "interval"
+      && !isFactIntervalValid(factForm.startTime, factForm.endTime)) {
+      setStatusMessage("An interval requires an end date after its start date.");
+      return;
+    }
     setSubmitting(true);
     setStatusMessage("");
 
@@ -124,7 +131,7 @@ function EntityCreatePage() {
           factDescription: "",
           securityLevel: Number(factForm.securityLevel),
           startTime: factForm.startTime || null,
-          endTime: factForm.endTime || null,
+          endTime: (factForm.timeMode === "instant" ? factForm.startTime : factForm.endTime) || null,
           experienceIds: factForm.experienceIds,
         });
       }

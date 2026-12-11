@@ -213,7 +213,7 @@ fn convert_entity_inner(path: &str, request: ConvertRequest) -> Result<ConvertRe
             ).map_err(|error| error.to_string())?;
         } else {
             transaction.execute(
-                "INSERT INTO fact (fact_id, fact_name, occurred_at, fact_description_path, experience_ids, person_ids, link_ids, link) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                "INSERT INTO fact (fact_id, fact_name, occurred_at, fact_description_path, experience_ids, person_ids, link_ids, link, end_time) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?3)",
                 params![target_id.to_string(), name, occurred_at, relative_path, relationships, serde_json::to_string(&people).map_err(|error| error.to_string())?, serialized_links, urls],
             ).map_err(|error| error.to_string())?;
         }

@@ -2,6 +2,14 @@
 
 This document explains the screen flow design, sequence mapping, React routing, state architecture, and complete CRUD / graph-binding lifecycle across the HASM Desktop Application (`hasm-desktop`).
 
+FACT creation and Details editing distinguish **Instant** and **Interval**
+without a persisted mode flag. Instant mirrors the start into a disabled end
+field; Interval accepts ordered bounds. The approved optional end-time storage
+extension feeds both visualizers: intervals show two markers joined by a
+translucent span, with LINKs attached to both endpoints.
+See [timing editing](./13-SEQ-04_Entity_Editing.md#instant--interval-fact-editing)
+and [interval geometry](./12-SEQ-03_Visualizer.md#instant-and-interval-facts-req-03-rule-022).
+
 Every entity detail ticket additionally ends with a compact Extended Commit Graph:
 the host extracts entity-specific relationships from the loaded model, calls the
 existing native layout command, and renders through `hasm_visualizer`. Graph
@@ -86,6 +94,8 @@ flowchart TB
         
         SelectMode -->|Open Existing| OpenModelAction(["Enter path or Browse workspace folder (.hasm included)"]):::action
         SelectMode -->|Create New HASM| CreateModelAction(["Click Create New HASM"]):::action
+        SelectMode -->|Tutorial| TutorialAction(["Read guide and create temporary example"]):::action
+        TutorialAction --> LoadingHASMModelPage
         
         CreateModelAction --> OSDialog["OS Native Save Directory Dialog"]:::modal
         OSDialog --> ScaffoldWorkspace[["Tauri: create_hasm_workspace (SEQ-08)"]]:::tauri

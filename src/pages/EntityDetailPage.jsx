@@ -14,6 +14,7 @@ import { EntityCommitGraph } from "../features/entityTicket/EntityCommitGraph";
 import { EntityDeleteDialog } from "../features/entityTicket/EntityDeleteDialog";
 import { EntityConvertDialog } from "../features/entityTicket/EntityConvertDialog";
 import { formatOccurrence } from "../features/entityTicket/formatOccurrence";
+import { factTimeMode, isFactIntervalValid } from "../components/FactTimeFields";
 
 const logger = createLogger("entity-detail");
 
@@ -173,6 +174,13 @@ function EntityDetailPage() {
         setMessage("A relationship must not link an entity to itself.");
         return;
       }
+      if (entityType === "FACT") {
+        if (form.details.timeMode === "instant") patch.endTime = patch.occurredAt;
+        else if (!isFactIntervalValid(patch.occurredAt, patch.endTime)) {
+          setMessage("An interval requires an end date after its start date.");
+          return;
+        }
+      }
     }
     lifecycle.saving = true;
     setSaving(true);
@@ -302,7 +310,8 @@ function EntityDetailPage() {
   const relationshipIds = relatedLinkIds(referenceIndex, entityId, ticket.detail);
   const navigationDisabled = graphNavigationDisabled;
   const renderDetailValue = (field) => {
-    if (["occurredAt", "birthday", "die"].includes(field.key)) return formatOccurrence(ticket.detail[field.key], language, t);
+    if (["occurredAt", "endTime", "birthday", "die"].includes(field.key)) return formatOccurrence(
+      field.key === "endTime" ? ticket.detail.endTime || ticket.detail.occurredAt : ticket.detail[field.key], language, t);
     const references = detailEntityReferences(referenceIndex, field, ticket.detail, currentEntity, t);
     if (!references) return ticket.detail[field.key] || t("Not set");
     if (!references.length) return t(field.list ? "None" : "Not set");
@@ -421,7 +430,8 @@ function EntityDetailPage() {
               <TicketForm field="details" entityType={entityType} value={form} onChange={setForm} onSave={save} onCancel={cancelEdit} saving={saving || refreshing} experiences={workspaceState?.model?.experiences ?? []} t={t} />
             ) : (
               <dl className="mb-0">
-                {DETAIL_FIELDS[entityType].map((field) => (
+                {DETAIL_FIELDS[entityType].filter((field) => field.key !== "endTime"
+                  || factTimeMode(ticket.detail.occurredAt, ticket.detail.endTime) === "interval").map((field) => (
                   <div className="ticket-detail-row" key={field.key}>
                     <dt className="ticket-detail-label">{t(field.label)}</dt>
                     <dd className="mb-0">{renderDetailValue(field)}</dd>
