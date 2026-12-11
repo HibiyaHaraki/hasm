@@ -4,7 +4,7 @@ import { computeVisualizerLayout, withTimeout } from "../hasm/api";
 import { useTheme } from "../theme/ThemeContext";
 import { getPatternById } from "../../hasm_color_pattern/src/index.js";
 import { createCommitGraph2D } from "../../hasm_visualizer/twoCommitGraph.js";
-import { computeFactRowIndexById, computeLaneIndexByKey, graphWidthForLaneCount, LANE_LEFT_MARGIN_PX, LANE_WIDTH_PX, ROW_HEIGHT_PX, TABLE_HEADER_HEIGHT_PX } from "../../hasm_visualizer/graph2DLayout.js";
+import { computeFactRows, factRowKey, computeLaneIndexByKey, graphWidthForLaneCount, LANE_LEFT_MARGIN_PX, LANE_WIDTH_PX, ROW_HEIGHT_PX, TABLE_HEADER_HEIGHT_PX } from "../../hasm_visualizer/graph2DLayout.js";
 import { createLogger } from "../../hasm_logger/src/react/logger.js";
 import { extractEntityGraphModel } from "./entityGraphModel";
 import { createEntityReferenceIndex, entityReferenceTitle } from "./EntityReferences";
@@ -20,7 +20,7 @@ const FILTER = { timeScaleMode: "SequentialIndex", zScaleFactor: 1 };
 
 // [REQ-04-RULE-023] Compact entity extended commit graph rendered with the shared 2D renderer.
 // [REQ-04-RULE-024] Persistently emphasizes the addressed entity through the highlight API.
-// [REQ-04-RULE-025] SequentialIndex layout with the adjacent newest-first FACT title table.
+// [REQ-03-RULE-022][REQ-04-RULE-025] SequentialIndex layout with the adjacent newest-first FACT title table.
 // [REQ-04-RULE-020] Shares graph entity colors with ticket reference badges.
 export function EntityCommitGraph({ entityType, entityId, detail, workspaceState, disabled, onSelect, language, onBadgeStylesChange }) {
   const { activePatternId } = useTheme();
@@ -39,7 +39,7 @@ export function EntityCommitGraph({ entityType, entityId, detail, workspaceState
   );
   const index = useMemo(() => createEntityReferenceIndex(graphModel), [graphModel]);
   const t = (text, values) => translateTicket(text, values, language);
-  const factRows = useMemo(() => layout ? [...computeFactRowIndexById(layout).keys()] : [], [layout]);
+  const factRows = useMemo(() => layout ? computeFactRows(layout) : [], [layout]);
   const laneCount = layout ? Math.max(1, computeLaneIndexByKey(layout).size) : 1;
   const laneWidth = viewportWidth
     ? Math.max(0.01, Math.min(LANE_WIDTH_PX, (viewportWidth * 0.3 - LANE_LEFT_MARGIN_PX - 10) / laneCount))
@@ -198,13 +198,15 @@ export function EntityCommitGraph({ entityType, entityId, detail, workspaceState
                     <colgroup><col /><col className="ticket-graph-occurrence-column" /></colgroup>
                     <thead><tr><th scope="col">{t("FACT titles")}</th><th scope="col">{t("Occurred at")}</th></tr></thead>
                     <tbody>
-                      {factRows.map((id) => {
-                        const title = entityReferenceTitle(index, id, "FACT", null, t);
+                      {factRows.map((node) => {
+                        const { id } = node;
+                        const title = entityReferenceTitle(index, id, "FACT", null, t)
+                          + (node.factEndpoint ? ` (${t(node.factEndpoint === "end" ? "End date" : "Start date")})` : "");
                         const isCurrent = entityType === "FACT" && id === entityId;
-                        const occurredAt = index.entities.get(id)?.entity.occurredAt;
+                        const occurredAt = node.factTime || index.entities.get(id)?.entity.occurredAt;
                         const fullOccurrence = formatOccurrence(occurredAt, language, t);
                         return (
-                          <tr key={id}>
+                          <tr key={factRowKey(node)}>
                             <td>
                               <div className="ticket-graph-fact-title" title={title}>
                                 {badgeFor(layout.nodes3d.find((node) => node.entityType === "FACT" && node.id === id && node.isDirectFact)

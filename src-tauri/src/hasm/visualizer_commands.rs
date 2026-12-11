@@ -1,6 +1,6 @@
 //! SEQ-03 graph layout command. Rendering remains owned by the React Three.js adapter.
 
-use crate::hasm::definitions::Experience;
+use crate::hasm::definitions::{Experience, Fact};
 use crate::hasm::service;
 use crate::hasm::types::{LayoutFilterRequest, Line3dGeometry, ModelDatabase, Node3dGeometry, RenderPayload, TestWorkspaceFixture};
 use log::info;
@@ -10,7 +10,7 @@ use std::fs;
 use std::path::PathBuf;
 use tauri::{AppHandle, Emitter, Runtime};
 
-/// [REQ-03-RULE-001][REQ-03-RULE-002][REQ-03-RULE-006][REQ-03-RULE-007][REQ-03-RULE-012]
+/// [REQ-03-RULE-022][REQ-03-RULE-001][REQ-03-RULE-002][REQ-03-RULE-006][REQ-03-RULE-007][REQ-03-RULE-012]
 /// [REQ-03-FUNC-105][REQ-03-FUNC-303][REQ-03-FUNC-306] Computes the 3D timeline layout
 /// (branch positions, chronological Z coordinates, curved connectors, LINK segments)
 /// while emitting `visualizer-layout-progress` events; empty models reject with
@@ -26,6 +26,7 @@ pub fn compute_visualizer_layout<R: Runtime>(
     }
 
     emit_progress(&app, 0, 4, "Positioning EXPERIENCE branches")?;
+    for fact in &model.facts { fact.verify_interval()?; }
     let payload = calculate_layout(&model, &filter);
     emit_progress(&app, 4, 4, "3D layout ready")?;
     info!("[SEQ-MD-03][LAYOUT] graph layout calculated");
@@ -52,6 +53,8 @@ fn calculate_layout(model: &ModelDatabase, filter: &LayoutFilterRequest) -> Rend
             .iter().filter_map(|id| person_name_by_id.get(id).cloned()).collect::<Vec<_>>();
         let person_name = if names.is_empty() { None } else { Some(names.join(", ")) };
         nodes.push(Node3dGeometry {
+            fact_endpoint: None,
+            fact_time: None,
             id: experience.experience_id.to_string(),
             entity_type: "EXPERIENCE".to_string(),
             label: experience.experience_name.clone(),
@@ -68,34 +71,72 @@ fn calculate_layout(model: &ModelDatabase, filter: &LayoutFilterRequest) -> Rend
     let mut facts = model.facts.iter().collect::<Vec<_>>();
     facts.sort_by(|left, right| left.occurred_at.cmp(&right.occurred_at).then_with(|| left.fact_id.cmp(&right.fact_id)));
     let earliest_time = facts.first().and_then(|fact| time_key(&fact.occurred_at)).unwrap_or(0);
+    let mut events = Vec::new();
+    let has_intervals = facts.iter().any(|fact| Fact::timestamp(&fact.end_time)
+        .zip(Fact::timestamp(&fact.occurred_at)).is_some_and(|(end, start)| end > start));
+    if has_intervals {
+        for fact in &facts {
+            let start = Fact::timestamp(&fact.occurred_at).unwrap_or(0);
+            events.push((start, fact.fact_id, false));
+            if let Some(end) = Fact::timestamp(&fact.end_time).filter(|end| *end > start) {
+                events.push((end, fact.fact_id, true));
+            }
+        }
+        events.sort();
+    }
+    let event_zs: HashMap<_, _> = events.iter().enumerate().map(|(index, (time, id, end))| {
+        let days = (*time - events[0].0) as f64 / 86_400_000.0;
+        let z = match filter.time_scale_mode.as_str() {
+            "SequentialIndex" => (index + 1) as f32 * z_step,
+            "Logarithmic" => (1.0 + days.ln_1p() / std::f64::consts::LN_10) as f32 * z_step,
+            _ => (1.0 + days / 30.0) as f32 * z_step,
+        };
+        ((*id, *end), z)
+    }).collect();
     for (index, fact) in facts.iter().enumerate() {
-        let z = fact_z(&filter.time_scale_mode, index, time_key(&fact.occurred_at).unwrap_or(earliest_time), earliest_time, z_step);
+        let z = event_zs.get(&(fact.fact_id, false)).copied().unwrap_or_else(||
+            fact_z(&filter.time_scale_mode, index, time_key(&fact.occurred_at).unwrap_or(earliest_time), earliest_time, z_step));
+        let end_z = event_zs.get(&(fact.fact_id, true)).copied();
+        let link_experience = fact.experience_ids.iter().find(|id| branch_positions.contains_key(*id));
         let mut reflected_experiences = HashSet::new();
         for experience_id in &fact.experience_ids {
             collect_experience_and_ancestors(*experience_id, &experience_by_id, &mut reflected_experiences);
         }
         for experience_id in reflected_experiences {
             if let Some([x, y]) = branch_positions.get(&experience_id).copied() {
-                experience_fact_zs.entry(experience_id).or_default().push(z);
                 let is_direct_fact = fact.experience_ids.contains(&experience_id);
-                if is_direct_fact {
-                    direct_fact_positions.entry(fact.fact_id).or_insert([x, y, z]);
+                if link_experience == Some(&experience_id) {
+                    direct_fact_positions.entry(fact.fact_id).or_insert_with(|| {
+                        let mut positions = vec![[x, y, z]];
+                        if let Some(end) = end_z { positions.push([x, y, end]); }
+                        positions
+                    });
+                }
+                if let Some(end) = end_z {
+                    lines.push(Line3dGeometry { id: fact.fact_id.to_string(), line_type: "FACT_INTERVAL".into(),
+                        from: [x, y, z], to: [x, y, end], from_id: None, to_id: None, control_points: None });
                 }
                 let parent_experience_ids = experience_by_id
                     .get(&experience_id)
-                    .map(|experience| experience.parent_experience_ids.iter().map(ToString::to_string).collect());
-                nodes.push(Node3dGeometry {
-                    id: fact.fact_id.to_string(),
-                    entity_type: "FACT".to_string(),
-                    label: fact.fact_name.clone(),
-                    x,
-                    y,
-                    z,
-                    person_name: None,
-                    is_direct_fact: Some(is_direct_fact),
-                    parent_experience_ids,
-                    linked_entity_ids: Some(linked_entity_ids.get(&fact.fact_id).cloned().unwrap_or_default()),
-                });
+                    .map(|experience| experience.parent_experience_ids.iter().map(ToString::to_string).collect::<Vec<_>>());
+                for (point_z, endpoint, time) in std::iter::once((z, end_z.map(|_| "start"), &fact.occurred_at))
+                    .chain(end_z.map(|end| (end, Some("end"), &fact.end_time))) {
+                    experience_fact_zs.entry(experience_id).or_default().push(point_z);
+                    nodes.push(Node3dGeometry {
+                        fact_endpoint: endpoint.map(String::from),
+                        fact_time: Some(time.clone()),
+                        id: fact.fact_id.to_string(),
+                        entity_type: "FACT".to_string(),
+                        label: fact.fact_name.clone(),
+                        x,
+                        y,
+                        z: point_z,
+                        person_name: None,
+                        is_direct_fact: Some(is_direct_fact),
+                        parent_experience_ids: parent_experience_ids.clone(),
+                        linked_entity_ids: Some(linked_entity_ids.get(&fact.fact_id).cloned().unwrap_or_default()),
+                    });
+                }
             }
         }
     }
@@ -121,7 +162,7 @@ fn calculate_layout(model: &ModelDatabase, filter: &LayoutFilterRequest) -> Rend
     let mut link_positions = direct_fact_positions;
     for (id, [x, y]) in &branch_positions {
         if experience_fact_zs.contains_key(id) {
-            link_positions.insert(*id, [*x, *y, 0.0]);
+            link_positions.insert(*id, vec![[*x, *y, 0.0]]);
         }
     }
     for link in &model.links {
@@ -132,15 +173,19 @@ fn calculate_layout(model: &ModelDatabase, filter: &LayoutFilterRequest) -> Rend
             .collect::<Vec<_>>();
         for (index, (source_id, source)) in endpoints.iter().enumerate() {
             for (target_id, target) in &endpoints[index + 1..] {
-                lines.push(Line3dGeometry {
-                    id: link.link_id.to_string(),
-                    line_type: "LINK".to_string(),
-                    from: **source,
-                    to: **target,
-                    from_id: Some(source_id.to_string()),
-                    to_id: Some(target_id.to_string()),
-                    control_points: None,
-                });
+                for source in *source {
+                    for target in *target {
+                        lines.push(Line3dGeometry {
+                            id: link.link_id.to_string(),
+                            line_type: "LINK".to_string(),
+                            from: *source,
+                            to: *target,
+                            from_id: Some(source_id.to_string()),
+                            to_id: Some(target_id.to_string()),
+                            control_points: None,
+                        });
+                    }
+                }
             }
         }
     }
@@ -604,7 +649,7 @@ mod tests {
         let model = ModelDatabase {
             people: vec![],
             experiences: vec![Experience { link: Vec::new(), experience_id, person_id: Uuid::nil(), experience_name: "Research".to_string(), experience_description_path: "EXPERIENCE/x/main.md".to_string(), parent_experience_ids: vec![], link_ids: vec![], markdown: String::new(), markdown_path: String::new() }],
-            facts: vec![Fact { link: Vec::new(), fact_id, fact_name: "Publication".to_string(), occurred_at: "2026-01-15".to_string(), fact_description_path: "FACT/x/main.md".to_string(), experience_ids: vec![experience_id], person_ids: vec![], link_ids: vec![], markdown: String::new(), markdown_path: String::new() }],
+            facts: vec![Fact { end_time: String::new(), link: Vec::new(), fact_id, fact_name: "Publication".to_string(), occurred_at: "2026-01-15".to_string(), fact_description_path: "FACT/x/main.md".to_string(), experience_ids: vec![experience_id], person_ids: vec![], link_ids: vec![], markdown: String::new(), markdown_path: String::new() }],
             links: vec![],
         };
         let linear = calculate_layout(&model, &LayoutFilterRequest { time_scale_mode: "Linear".to_string(), z_scale_factor: 1.0 });
@@ -931,6 +976,8 @@ mod tests {
         assert_eq!(filter.z_scale_factor, 1.5);
         let payload = RenderPayload {
             nodes_3d: vec![Node3dGeometry {
+                fact_endpoint: None,
+                fact_time: None,
                 id: "fact-1".to_string(),
                 entity_type: "FACT".to_string(),
                 label: "First".to_string(),
@@ -967,7 +1014,7 @@ mod tests {
     }
 
     fn fact(fact_id: Uuid, name: &str, occurred_at: &str, experience_id: Uuid) -> Fact {
-        Fact { link: Vec::new(), fact_id, fact_name: name.to_string(), occurred_at: occurred_at.to_string(), fact_description_path: String::new(), experience_ids: vec![experience_id], person_ids: vec![], link_ids: vec![], markdown: String::new(), markdown_path: String::new() }
+        Fact { end_time: String::new(), link: Vec::new(), fact_id, fact_name: name.to_string(), occurred_at: occurred_at.to_string(), fact_description_path: String::new(), experience_ids: vec![experience_id], person_ids: vec![], link_ids: vec![], markdown: String::new(), markdown_path: String::new() }
     }
 
     fn link(name: &str, related_ids: Vec<Uuid>) -> Link {

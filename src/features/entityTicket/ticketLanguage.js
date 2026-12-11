@@ -1,4 +1,10 @@
 const japanese = {
+  "Timing": "時間の種類",
+  "Instant": "単発",
+  "Interval": "期間",
+  "Start date": "開始日",
+  "End date": "終了日",
+  "An interval requires an end date after its start date.": "期間には開始日より後の終了日が必要です。",
   "Convert to {type}": "{type}に変換",
   "Keep original entity": "元のエンティティを保持",
   "Create a new UUID entity and keep the original unchanged. Existing LINKs will also connect the new entity.": "新しいUUIDのエンティティを作成し、元のエンティティを保持します。既存のLINKは新しいエンティティにも接続されます。",

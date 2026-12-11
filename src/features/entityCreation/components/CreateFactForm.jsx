@@ -1,9 +1,9 @@
 import { Form } from "react-bootstrap";
 import ExperienceSelect from "./ExperienceSelect";
-import DateInput from "../../../components/DateInput";
+import FactTimeFields from "../../../components/FactTimeFields";
 import SecurityLevelField from "./SecurityLevelField";
 
-// [REQ-08-012][REQ-08-014][REQ-08-017][REQ-08-018][REQ-08-022] Dedicated FACT creation form:
+// [REQ-04-RULE-031][REQ-08-012][REQ-08-014][REQ-08-017][REQ-08-018][REQ-08-022] Dedicated FACT creation form:
 // required name, calendar-only start/end dates, Belonging EXPERIENCE multi-select.
 function CreateFactForm({ value, onChange, experiences }) {
   return (
@@ -18,16 +18,8 @@ function CreateFactForm({ value, onChange, experiences }) {
       </Form.Group>
       <SecurityLevelField id="fact-security-level" value={value.securityLevel}
         onChange={(securityLevel) => onChange({ ...value, securityLevel })} />
-      <Form.Group className="mb-2" controlId="fact-start-time">
-        <Form.Label>Start date</Form.Label>
-        <DateInput id="fact-start-time" value={value.startTime}
-          onChange={(startTime) => onChange({ ...value, startTime })} />
-      </Form.Group>
-      <Form.Group className="mb-2" controlId="fact-end-time">
-        <Form.Label>End date</Form.Label>
-        <DateInput id="fact-end-time" value={value.endTime}
-          onChange={(endTime) => onChange({ ...value, endTime })} />
-      </Form.Group>
+      <FactTimeFields id="fact" start={value.startTime} end={value.endTime} mode={value.timeMode}
+        onChange={(startTime, endTime, timeMode) => onChange({ ...value, startTime, endTime, timeMode })} />
       <ExperienceSelect controlId="fact-experience-id" label="Belonging EXPERIENCE"
         value={value.experienceIds} experiences={experiences}
         onChange={(experienceIds) => onChange({ ...value, experienceIds })} />

@@ -76,6 +76,14 @@ transaction; the picker redesign does not change IPC or database schemas.
 `src/components/DateInput.jsx` provides accessible native calendar-only controls
 while preserving existing serialized time/offset suffixes.
 
+`src/components/FactTimeFields.jsx` composes those calendars with the draft-only
+Instant/Interval selector, shared by creation and ticket Details.
+`definitions/fact.rs` validates normalized interval bounds;
+`service.rs` migrates and round-trips the optional end timestamp without
+rewriting Markdown. Native layout and `hasm_visualizer/layoutCalculator.js`
+expand interval events; shared 2D/3D renderers, row geometry and LINK resolution
+retain their common ownership.
+
 ```
 
 hasm-desktop/

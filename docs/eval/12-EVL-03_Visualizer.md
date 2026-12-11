@@ -8,6 +8,21 @@ Automated React and IPC coverage for this specification runs through `npm run te
 
 ## Automated Test Inventory
 
+### Interval FACT endpoints
+
+| Test ID | Trace Requirement ID | Test Type | Test name / evidence |
+| --- | --- | --- | --- |
+| `TC-03-INTERVAL-001` | `REQ-03-RULE-022` | Positive (IPC Host / SVG) | `test/fact-interval.test.jsx`: all three time modes through the real visualizer host/API wrapper, distinct start/end Y coordinates, direct and ancestor markers, alpha 0.22 spans, two distinct LINK paths and endpoint-to-ticket navigation. |
+| `TC-03-INTERVAL-002` | `REQ-03-RULE-022` | Negative (Legacy / Budget / Invalid Bounds) | `test/fact-interval.test.jsx`: legacy Instant remains one point without a span, two intervals emit four LINK segments, atomic node budgeting leaves no partial pair/orphan span, and invalid bounds fail JS layout. |
+| `TC-03-INTERVAL-003` | `REQ-03-RULE-022` | Positive (Native Layout IPC) | `fact_interval_round_trip_through_registered_invokes` in `src-tauri/tests/model_initialization_ipc.rs`: persisted dates reach registered layout dispatch and produce two correctly ordered endpoint nodes, one span and two LINKs in all time scales. |
+| `TC-03-INTERVAL-004` | `REQ-03-RULE-022` | Negative (Invalid Layout IPC) | `fact_interval_legacy_and_invalid_bounds_through_registered_invokes` in `src-tauri/tests/model_initialization_ipc.rs`: registered native layout rejects corrupt/reversed intervals instead of returning success-shaped geometry. |
+| `TC-03-INTERVAL-005` | `REQ-03-RULE-022` | Positive (Three.js Geometry) | `test/fact-interval.test.jsx`: actual Three.js scene contains both endpoint meshes on direct/ancestor lanes and duration tubes with alpha 0.22, transparency and disabled depth writes; only the GPU renderer is mocked. |
+
+Run with `npm run test:eval-03` and
+`cargo test --manifest-path src-tauri/Cargo.toml --test model_initialization_ipc fact_interval`.
+Manually check installed desktop 2D/3D appearance, focus, themes and dense
+overlapping intervals; automated scene tests do not claim real-GPU validation.
+
 | Test IDs covered | Executable test file / command | CI job |
 | --- | --- | --- |
 | `TC-03-TOUR-001` and `002` | `test/seq03.test.jsx` via `npm run test:eval-03` | Demo tour steps, replay, normal workspace and failed layout |
