@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "npm run sync:splash && vite",
+    "dev:tauri": "npm run build:markdown && npm run dev",
     "sync:tauri-icons": "node ./scripts/sync-tauri-icons.mjs",
     "sync:splash": "node ./scripts/sync-splash.mjs",
     "build": "npm run sync:tauri-icons && npm run sync:splash && npm run build:markdown && npm run build:frontend",
@@ -22,6 +23,7 @@
     "test:eval-08": "vitest run test/seq08.test.jsx test/eval-08-ipc.test.js test/experience-picker-ipc.test.jsx test/date-input-ipc.test.jsx",
     "test:robustness": "vitest run test/navigation-robustness.test.jsx --maxWorkers=1 --testTimeout=5000 --hookTimeout=5000 --reporter=verbose",
     "test:traceability": "node ./scripts/check-traceability.mjs",
+    "test:dev-markdown-launch": "node ./scripts/check-dev-markdown-launch.mjs",
     "build:traceability": "node ./scripts/check-traceability.mjs --write",
     "test:seq-md-01": "npm run test:eval-01",
     "test:seq-md-02": "npm run test:eval-02",

@@ -73,6 +73,7 @@ pub struct AppVersionResponse {
 * **[REQ-01-FUNC-205] Markdown App Error Routing:** On Check 1 error or timeout, React Router MUST navigate to `/error-app`.
 * **[REQ-01-FUNC-206] Markdown App Success Progress:** On Check 1 success, React MUST update `loadState` to `1`.
 * **[REQ-01-FUNC-207] Consistent Markdown App Validation:** Rust MUST enforce the executable existence check in debug, release, and distribution builds.
+* **[REQ-01-FUNC-208] Fresh Markdown App in Tauri Development:** Before Tauri starts the development app, its `beforeDevCommand` MUST build and stage the Markdown editor from the current submodule source before starting Vite. If the editor build fails, Vite and the Tauri app MUST NOT start with a stale executable.
 
 ### Step 3: Check 2 - Inspect App Version & CLI Arguments
 

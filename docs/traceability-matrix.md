@@ -8,8 +8,8 @@ implements it and the test cases in [docs/eval/](./eval/) that verify it.
 Code locations come from `[REQ-...]` comment tags on exported functions,
 classes, Rust `pub` items, and Tauri commands.
 
-- Requirements: **356**
-- Test cases: **580**
+- Requirements: **357**
+- Test cases: **582**
 - Tagged code items: **191 / 191**
 
 ## docs/req/10-REQ-01_AppLaunch_AppValidation.md
@@ -44,6 +44,7 @@ classes, Rust `pub` items, and Tauri commands.
 | `REQ-01-FUNC-205` | `src/pages/AppBootGatePage.jsx:36` AppBootGatePage | `TC-01-REACT-017` | `TC-01-E2E-005`<br/>`TC-01-REACT-006`<br/>`TC-01-REACT-007` |
 | `REQ-01-FUNC-206` | `src/pages/AppBootGatePage.jsx:36` AppBootGatePage | `TC-01-REACT-002` | `TC-01-REACT-019` |
 | `REQ-01-FUNC-207` | `src-tauri/src/hasm/app_commands.rs:14` validate_hasm_markdown_app | `TC-01-RUST-009` | `TC-01-RUST-006` |
+| `REQ-01-FUNC-208` | — | `TC-01-DEV-001` | `TC-01-DEV-002` |
 | `REQ-01-FUNC-301` | `src/features/hasm/api.js:19` validateAppVersion<br/>`src/pages/AppBootGatePage.jsx:36` AppBootGatePage | `TC-01-E2E-001`<br/>`TC-01-REACT-002` | `TC-01-REACT-020` |
 | `REQ-01-FUNC-302` | `src-tauri/src/hasm/app_commands.rs:24` validate_app_version | `TC-01-RUST-003` | `TC-01-RUST-015` |
 | `REQ-01-FUNC-303` | `src-tauri/src/hasm/app_commands.rs:24` validate_app_version | `TC-01-RUST-003` | `TC-01-E2E-008` |
