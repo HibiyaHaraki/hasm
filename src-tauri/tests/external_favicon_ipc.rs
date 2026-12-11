@@ -13,7 +13,14 @@ fn rejects_unsafe_favicon_urls_through_the_registered_tauri_invoke() {
     let window = tauri::WebviewWindowBuilder::new(&app, "main", Default::default())
         .build()
         .unwrap();
-    for url in ["file:///etc/passwd", "https://example.org/a b"] {
+    for (url, expected) in [
+        ("file:///etc/passwd", "ERR_EXTERNAL_FAVICON_URL_INVALID"),
+        (
+            "https://example.org/a b",
+            "ERR_EXTERNAL_FAVICON_URL_INVALID",
+        ),
+        ("http://127.0.0.1/", "ERR_EXTERNAL_FAVICON_HOST_NOT_ALLOWED"),
+    ] {
         let response = tauri::test::get_ipc_response(
             &window,
             tauri::webview::InvokeRequest {
@@ -26,10 +33,6 @@ fn rejects_unsafe_favicon_urls_through_the_registered_tauri_invoke() {
                 invoke_key: tauri::test::INVOKE_KEY.into(),
             },
         );
-        assert!(response
-            .unwrap_err()
-            .as_str()
-            .unwrap()
-            .contains("ERR_EXTERNAL_FAVICON_URL_INVALID"));
+        assert!(response.unwrap_err().as_str().unwrap().contains(expected));
     }
 }

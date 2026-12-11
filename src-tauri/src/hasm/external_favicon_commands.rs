@@ -5,6 +5,7 @@ use reqwest::{
     Client, Response,
 };
 use std::{
+    future::Future,
     net::{IpAddr, SocketAddr},
     time::Duration,
 };
@@ -22,7 +23,7 @@ struct DownloadedResponse {
     body: Vec<u8>,
 }
 
-/// [REQ-04-RULE-012] Fetches a ticket page and its declared favicon over HTTP(S),
+/// [REQ-04-RULE-012] Fetches a ticket page favicon or a Google fallback,
 /// returning a bounded data URI or `None` so the frontend can show its local icon.
 #[tauri::command]
 pub async fn get_external_favicon(url: String) -> Result<Option<String>, String> {
@@ -34,15 +35,44 @@ pub async fn get_external_favicon(url: String) -> Result<Option<String>, String>
     validate_external_url(&page_url)?;
     page_url.set_fragment(None);
     log::debug!("[SEQ-MD-04][FAVICON] resolving external page icon");
-    let result = fetch_page_favicon(&page_url).await;
+    let result = resolve_favicon(&page_url, fetch_limited).await;
     if result.as_ref().is_ok_and(Option::is_none) {
         log::debug!("[SEQ-MD-04][FAVICON] no usable external page icon; using local fallback");
     }
     result
 }
 
-async fn fetch_page_favicon(page_url: &Url) -> Result<Option<String>, String> {
-    let Some(page) = fetch_limited(page_url.clone(), MAX_HTML_BYTES, true).await? else {
+async fn resolve_favicon<F, Fut>(page_url: &Url, fetch: F) -> Result<Option<String>, String>
+where
+    F: Fn(Url, usize, bool) -> Fut,
+    Fut: Future<Output = Result<Option<DownloadedResponse>, String>>,
+{
+    if let Some(icon) = fetch_page_favicon(page_url, &fetch).await? {
+        return Ok(Some(icon));
+    }
+
+    // SEQ-MD-04: Share only the hostname with Google, not the page path or query.
+    let mut google_url = Url::parse("https://www.google.com/s2/favicons")
+        .map_err(|_| "ERR_EXTERNAL_FAVICON_URL_INVALID".to_string())?;
+    let host = page_url
+        .host_str()
+        .ok_or_else(|| "ERR_EXTERNAL_FAVICON_URL_INVALID".to_string())?;
+    google_url
+        .query_pairs_mut()
+        .append_pair("domain", host)
+        .append_pair("sz", "64");
+    log::debug!("[SEQ-MD-04][FAVICON] trying Google hostname fallback");
+    Ok(fetch(google_url, MAX_ICON_BYTES, false)
+        .await?
+        .and_then(icon_data_uri))
+}
+
+async fn fetch_page_favicon<F, Fut>(page_url: &Url, fetch: &F) -> Result<Option<String>, String>
+where
+    F: Fn(Url, usize, bool) -> Fut,
+    Fut: Future<Output = Result<Option<DownloadedResponse>, String>>,
+{
+    let Some(page) = fetch(page_url.clone(), MAX_HTML_BYTES, true).await? else {
         return Ok(None);
     };
     let html = String::from_utf8_lossy(&page.body);
@@ -53,21 +83,25 @@ async fn fetch_page_favicon(page_url: &Url) -> Result<Option<String>, String> {
         if icon_url == page.url {
             continue;
         }
-        let Some(icon) = fetch_limited(icon_url, MAX_ICON_BYTES, false).await? else {
+        let Some(icon) = fetch(icon_url, MAX_ICON_BYTES, false).await? else {
             continue;
         };
-        if icon.body.is_empty() {
-            continue;
+        if let Some(data_uri) = icon_data_uri(icon) {
+            return Ok(Some(data_uri));
         }
-        let Some(media_type) = supported_image_type(&icon.content_type) else {
-            continue;
-        };
-        return Ok(Some(format!(
-            "data:{media_type};base64,{}",
-            STANDARD.encode(icon.body)
-        )));
     }
     Ok(None)
+}
+
+fn icon_data_uri(icon: DownloadedResponse) -> Option<String> {
+    if icon.body.is_empty() {
+        return None;
+    }
+    let media_type = supported_image_type(&icon.content_type)?;
+    Some(format!(
+        "data:{media_type};base64,{}",
+        STANDARD.encode(icon.body)
+    ))
 }
 
 async fn fetch_limited(
@@ -75,6 +109,11 @@ async fn fetch_limited(
     max_bytes: usize,
     expect_html: bool,
 ) -> Result<Option<DownloadedResponse>, String> {
+    let google_fallback = !expect_html
+        && requested_url.scheme() == "https"
+        && requested_url.host_str() == Some("www.google.com")
+        && requested_url.port().is_none()
+        && requested_url.path() == "/s2/favicons";
     let mut current_url = requested_url;
     for redirect_count in 0..=MAX_REDIRECTS {
         let client = match client_for(&current_url).await? {
@@ -99,7 +138,7 @@ async fn fetch_limited(
             if redirect_count == MAX_REDIRECTS {
                 return Ok(None);
             }
-            let Some(next_url) = redirect_target(&current_url, &response)? else {
+            let Some(next_url) = redirect_target(&current_url, &response, google_fallback)? else {
                 return Ok(None);
             };
             current_url = next_url;
@@ -179,7 +218,7 @@ async fn client_for(url: &Url) -> Result<Option<Client>, String> {
         lookup.collect::<Vec<_>>()
     };
     if addresses.is_empty() {
-        return Ok(None);
+        return Err("ERR_EXTERNAL_FAVICON_DNS_FAILED".to_string());
     }
     if addresses.iter().any(|address| !is_public_ip(address.ip())) {
         return Err("ERR_EXTERNAL_FAVICON_HOST_NOT_ALLOWED".to_string());
@@ -199,7 +238,11 @@ async fn client_for(url: &Url) -> Result<Option<Client>, String> {
         .map_err(|_| "ERR_EXTERNAL_FAVICON_CLIENT_FAILED".to_string())
 }
 
-fn redirect_target(current_url: &Url, response: &Response) -> Result<Option<Url>, String> {
+fn redirect_target(
+    current_url: &Url,
+    response: &Response,
+    google_fallback: bool,
+) -> Result<Option<Url>, String> {
     let Some(location) = response
         .headers()
         .get(LOCATION)
@@ -210,10 +253,32 @@ fn redirect_target(current_url: &Url, response: &Response) -> Result<Option<Url>
     let Ok(next_url) = current_url.join(location) else {
         return Ok(None);
     };
-    if validate_external_url(&next_url).is_err() || next_url.origin() != current_url.origin() {
+    if validate_external_url(&next_url).is_err()
+        || !allowed_redirect(current_url, &next_url, google_fallback)
+    {
         return Ok(None);
     }
     Ok(Some(next_url))
+}
+
+fn allowed_redirect(current_url: &Url, next_url: &Url, google_fallback: bool) -> bool {
+    if next_url.origin() == current_url.origin() {
+        return true;
+    }
+    let google_image_host = next_url.host_str().is_some_and(|host| {
+        host.strip_suffix(".gstatic.com").is_some_and(|prefix| {
+            prefix.len() == 2 && prefix.starts_with('t') && prefix.as_bytes()[1].is_ascii_digit()
+        })
+    });
+    google_fallback
+        && current_url.scheme() == "https"
+        && current_url.host_str() == Some("www.google.com")
+        && current_url.port().is_none()
+        && current_url.path() == "/s2/favicons"
+        && next_url.scheme() == "https"
+        && next_url.port().is_none()
+        && next_url.path() == "/faviconV2"
+        && google_image_host
 }
 
 fn validate_external_url(url: &Url) -> Result<(), String> {
@@ -408,8 +473,11 @@ fn supported_image_type(content_type: &str) -> Option<&'static str> {
 
 #[cfg(test)]
 mod tests {
-    use super::{find_declared_icon, is_public_ip};
-    use std::net::IpAddr;
+    use super::{
+        allowed_redirect, find_declared_icon, is_public_ip, resolve_favicon, DownloadedResponse,
+        MAX_HTML_BYTES, MAX_ICON_BYTES,
+    };
+    use std::{cell::RefCell, future::ready, net::IpAddr};
     use tauri::Url;
 
     // TC-04-RUST-FAVICON-001
@@ -464,5 +532,147 @@ mod tests {
                 "unexpectedly blocked {value}"
             );
         }
+    }
+
+    // TC-04-RUST-FAVICON-004
+    #[test]
+    fn google_fallback_receives_only_the_hostname_when_direct_lookup_fails() {
+        let page = Url::parse("https://example.org/private/path?token=secret#fragment").unwrap();
+        for page_available in [true, false] {
+            let requests = RefCell::new(Vec::new());
+            let result =
+                tauri::async_runtime::block_on(resolve_favicon(&page, |url, limit, html| {
+                    requests.borrow_mut().push((url.clone(), limit, html));
+                    let response = if html && page_available {
+                        Some(DownloadedResponse {
+                            url,
+                            content_type: "text/html".to_string(),
+                            body: b"<head><link rel=\"icon\" href=\"/icon.png\"></head>".to_vec(),
+                        })
+                    } else if url.host_str() == Some("www.google.com") {
+                        Some(DownloadedResponse {
+                            url,
+                            content_type: "image/png".to_string(),
+                            body: b"icon".to_vec(),
+                        })
+                    } else {
+                        None
+                    };
+                    ready(Ok(response))
+                }))
+                .unwrap();
+            assert_eq!(result.as_deref(), Some("data:image/png;base64,aWNvbg=="));
+            let requests = requests.borrow();
+            assert_eq!(requests.len(), if page_available { 4 } else { 2 });
+            assert_eq!(requests[0], (page.clone(), MAX_HTML_BYTES, true));
+            assert_eq!(
+                requests.last().unwrap(),
+                &(
+                    Url::parse("https://www.google.com/s2/favicons?domain=example.org&sz=64")
+                        .unwrap(),
+                    MAX_ICON_BYTES,
+                    false
+                )
+            );
+        }
+    }
+
+    // TC-04-RUST-FAVICON-005
+    #[test]
+    fn direct_icon_wins_and_rejected_hosts_never_reach_google() {
+        let page = Url::parse("https://example.org/page").unwrap();
+        let requests = RefCell::new(Vec::new());
+        let result = tauri::async_runtime::block_on(resolve_favicon(&page, |url, _, html| {
+            requests.borrow_mut().push(url.clone());
+            let response = DownloadedResponse {
+                url,
+                content_type: if html { "text/html" } else { "image/png" }.to_string(),
+                body: if html {
+                    b"<head><link rel=\"icon\" href=\"/icon.png\"></head>".to_vec()
+                } else {
+                    b"direct".to_vec()
+                },
+            };
+            ready(Ok(Some(response)))
+        }))
+        .unwrap();
+        assert_eq!(result.as_deref(), Some("data:image/png;base64,ZGlyZWN0"));
+        assert_eq!(requests.borrow().len(), 2);
+        assert_eq!(
+            requests.borrow()[1].as_str(),
+            "https://example.org/icon.png"
+        );
+
+        for error in [
+            "ERR_EXTERNAL_FAVICON_HOST_NOT_ALLOWED",
+            "ERR_EXTERNAL_FAVICON_DNS_FAILED",
+        ] {
+            let calls = RefCell::new(0);
+            let result = tauri::async_runtime::block_on(resolve_favicon(&page, |_, _, _| {
+                *calls.borrow_mut() += 1;
+                ready(Err(error.to_string()))
+            }));
+            assert_eq!(result.unwrap_err(), error);
+            assert_eq!(*calls.borrow(), 1);
+        }
+    }
+
+    // TC-04-RUST-FAVICON-006
+    #[test]
+    fn unavailable_or_invalid_google_icons_keep_the_local_fallback() {
+        let page = Url::parse("https://example.org/page").unwrap();
+        for icon in [
+            None,
+            Some(("image/png", Vec::new())),
+            Some(("text/html", b"not an image".to_vec())),
+        ] {
+            let calls = RefCell::new(0);
+            let result = tauri::async_runtime::block_on(resolve_favicon(&page, |url, _, _| {
+                *calls.borrow_mut() += 1;
+                let response = if url.host_str() == Some("www.google.com") {
+                    icon.as_ref()
+                        .map(|(content_type, body)| DownloadedResponse {
+                            url,
+                            content_type: content_type.to_string(),
+                            body: body.clone(),
+                        })
+                } else {
+                    None
+                };
+                ready(Ok(response))
+            }))
+            .unwrap();
+            assert!(result.is_none());
+            assert_eq!(*calls.borrow(), 2);
+        }
+    }
+
+    // TC-04-RUST-FAVICON-007
+    #[test]
+    fn only_the_google_fallback_can_redirect_to_google_favicon_image_hosts() {
+        let google = Url::parse("https://www.google.com/s2/favicons?domain=example.org").unwrap();
+        let image =
+            Url::parse("https://t3.gstatic.com/faviconV2?url=http%3A%2F%2Fexample.org").unwrap();
+        assert!(allowed_redirect(&google, &image, true));
+        assert!(!allowed_redirect(&google, &image, false));
+        for value in [
+            "http://t3.gstatic.com/faviconV2",
+            "https://t3.gstatic.com:444/faviconV2",
+            "https://t3.gstatic.com/other",
+            "https://t3.gstatic.com.example.org/faviconV2",
+            "https://evil.gstatic.com/faviconV2",
+            "https://example.org/faviconV2",
+        ] {
+            assert!(!allowed_redirect(
+                &google,
+                &Url::parse(value).unwrap(),
+                true
+            ));
+        }
+        assert!(!allowed_redirect(
+            &Url::parse("https://example.org/").unwrap(),
+            &image,
+            true
+        ));
     }
 }

@@ -631,10 +631,14 @@ mark it unverified without reloading the package.
 External-link text is preceded by a best-effort favicon fetched through
 `get_external_favicon`. Rust requests the validated page HTML, parses a
 same-origin `rel=icon` from `<head>`, and may fall back to that origin's
-`/favicon.ico`. Requests omit credentials and referrers, pin public DNS
-addresses, reject private or special-purpose IP ranges and cross-origin
-redirects, and cap redirects, time, and response bytes. No third-party favicon
-service is used. Rust returns a bounded image data URI; absent or failed
+`/favicon.ico`. If direct retrieval produces no icon, Rust requests Google's
+favicon service with only the original hostname; the page path, query, fragment,
+credentials and port are not shared. Google may return a generic icon. Requests
+omit credentials and referrers, pin public DNS addresses, reject private or
+special-purpose IP ranges and cross-origin redirects, except Google's favicon
+endpoint may redirect to HTTPS `t[0-9].gstatic.com/faviconV2`. All requests cap
+redirects, time, and response bytes. Rejected or unresolvable direct targets never reach Google.
+Rust returns a bounded image data URI; absent or failed
 favicons leave the local, theme-aware X/Google marks, Maps pin, or generic globe
 in place. Classification uses parsed hostname boundaries (not substring
 matching), so `x.com.example.org` remains generic. Valid references open in
@@ -650,6 +654,7 @@ sequenceDiagram
     participant IPC as get_external_favicon
     participant Page as External page
     participant Icon as Same-origin icon
+    participant Google as Google favicon service
     User->>Ticket: Open ticket containing an external URL
     Ticket->>API: getExternalFavicon(url)
     API->>IPC: Invoke validated URL
@@ -664,6 +669,12 @@ sequenceDiagram
     opt No usable declared icon
         IPC->>Icon: Bounded GET /favicon.ico
         Icon-->>IPC: Image response or failure
+    end
+    opt Direct lookup returned no icon
+        IPC->>Google: Bounded GET with original hostname only
+        Google-->>IPC: Redirect to permitted gstatic favicon host
+        IPC->>Google: Bounded GET image from gstatic
+        Google-->>IPC: Image response or failure
     end
     IPC-->>API: Data URI or None
     API-->>Ticket: Render favicon or local site icon
