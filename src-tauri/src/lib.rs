@@ -70,6 +70,7 @@ pub fn run() {
             hasm::entity_editor_commands::check_entity_mtime,
             hasm::entity_editor_commands::reload_entity_markdown,
             hasm::external_editor_commands::launch_external_markdown_app,
+            hasm::external_favicon_commands::get_external_favicon,
             hasm::commands::open_hasm_model,
             hasm::commands::read_model_database,
             hasm::commands::get_person_detail,

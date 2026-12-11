@@ -303,14 +303,22 @@ three-minute CI limits, and native dispatch coverage (`TC-NAV-IPC-001`).
 | `TC-04-REACT-LINK-004` | `REQ-04-RULE-011`, `REQ-04-RULE-012` | Negative (Spoofed Hosts) | Scheme validation and exact/subdomain classification reject spoofed site names. |
 | `TC-04-REACT-LINK-005` | `REQ-04-RULE-012` | Positive (Draft Retention) | Markdown refresh retains unsaved URL edits. |
 | `TC-04-REACT-LINK-006` | `REQ-04-RULE-005`, `REQ-04-RULE-009`, `REQ-04-RULE-010`, `REQ-04-FUNC-212` | Negative (No Package Reload) | Save patches route-model URLs and invalidates verification without a package reload (`load_hasm_model_db` is never invoked). |
+| `TC-04-REACT-LINK-007` in `test/seq04.test.jsx` | `REQ-04-RULE-012` | Positive (Page HTML Favicon) | The validated page URL is sent through Tauri IPC and the same-origin icon data URI returned by Rust precedes external-link text. |
+| `TC-04-REACT-LINK-008` in `test/seq04.test.jsx` | `REQ-04-RULE-011`, `REQ-04-RULE-012` | Negative (Favicon Fallback) | Missing icons use the local site icon, and invalid URLs never invoke the favicon command. |
+| `TC-04-IPC-FAVICON-001` in `test/eval-04-ipc.test.js` | `REQ-04-RULE-012` | Positive (Invoke Contract) | The frontend forwards the page URL to `get_external_favicon`, which is registered by the production Tauri builder. |
+| `TC-04-RUST-FAVICON-001` in `external_favicon_commands::tests::resolves_relative_icon_links_from_the_page_head` | `REQ-04-RULE-012` | Positive (Same-Origin Icon Parse) | Relative same-origin icon paths and HTML `&amp;` query values resolve against the final page URL. |
+| `TC-04-RUST-FAVICON-002` in `external_favicon_commands::tests::ignores_cross_origin_and_non_http_icon_links` | `REQ-04-RULE-012` | Negative (Icon Origin/Scheme) | Cross-origin and non-HTTP icon declarations are ignored. |
+| `TC-04-RUST-FAVICON-003` in `external_favicon_commands::tests::blocks_non_public_address_ranges` | `REQ-04-RULE-012` | Negative (Private Network) | Loopback, private, link-local, reserved IPv4 and IPv6 destinations are rejected while public addresses remain allowed. |
+| `TC-04-IPC-FAVICON-002` in `src-tauri/tests/external_favicon_ipc.rs` | `REQ-04-RULE-012` | Negative (Unsafe Fetch URL) | Registered Tauri invoke rejects non-HTTP and whitespace-bearing URLs before starting any request. |
 | `TC-04-IPC-LINK-002` in `test/eval-04-ipc.test.js` | `REQ-04-RULE-010` | Positive (Invoke Contract) | All four JS invoke names/arguments retain the URL array; production save command registration is present. |
 | `TC-04-IPC-LINK-001`: `entity_editor_commands_external_links_round_trip_through_registered_tauri_invokes` in `src-tauri/tests/entity_editor_commands_ipc.rs` | `REQ-04-RULE-001`, `REQ-04-RULE-010`, `REQ-04-RULE-011`, `REQ-04-DATA-003`, `REQ-08-016` | Negative (Malformed Payloads) | Tauri mock-runtime dispatch uses actual generated command handlers and serde: all four saves round-trip multiple URLs, reject unsafe/malformed payloads without replacing saved data, clear arrays, and accept legacy omitted fields. All four creation invokes persist valid arrays and reject unsafe URLs. Markdown body remains unchanged by metadata saves. |
 | `TC-04-RUST-LINK-001`: `service::external_link_tests::external_links_survive_full_model_read_and_save` | `REQ-04-RULE-010` | Positive (Whole-Model Round Trip) | Whole-model persistence and metadata-only loading retain every entity's URLs. |
 | `TC-04-RUST-LINK-002`: `service::external_link_tests::rejects_corrupt_external_link_storage_instead_of_returning_empty_arrays` | `REQ-04-RULE-011` | Negative (Corrupt Storage) | Corrupt/non-array/non-string/unsafe stored values fail explicitly. |
 | `TC-04-RUST-LINK-003`: `definitions::tests::validates_external_url_arrays_without_logging_contents` | `REQ-04-RULE-011` | Positive (Safe URLs Accepted) | Empty arrays and HTTP(S) URLs pass validation; relative, credential-bearing, unsafe-scheme and whitespace URLs fail. |
 
-Run `npm run test:eval-04`, `cargo test entity_editor_commands`, and
-`cargo test external_link` (Cargo commands from `src-tauri`).
+Run `npm run test:eval-04`, `cargo test --manifest-path src-tauri/Cargo.toml --test entity_editor_commands_ipc`,
+`cargo test --manifest-path src-tauri/Cargo.toml --test external_favicon_ipc`, and
+`cargo test --manifest-path src-tauri/Cargo.toml external_favicon_commands`.
 `cargo test --tests` runs the complete Rust unit and native integration coverage.
 These cover component -> JS invoke, native Tauri dispatch -> serde -> SQLite,
 and command registration separately. A packaged desktop/browser launch and

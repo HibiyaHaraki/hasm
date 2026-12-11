@@ -1,8 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Form } from "react-bootstrap";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import "./ExternalLinksEditor.css";
 import { translateTicket } from "./ticketLanguage";
+import { getExternalFavicon } from "../hasm/api";
+import { createLogger } from "../../hasm_logger/src/react/logger.js";
+
+const logger = createLogger("entity-ticket");
 
 // [REQ-04-RULE-011] Validates that a reference is an absolute HTTP(S) URL with a host and
 // no credentials or whitespace.
@@ -48,6 +52,37 @@ function SiteIcon({ site, t }) {
   );
 }
 
+function ExternalLinkIcon({ url, site, t }) {
+  const [faviconDataUri, setFaviconDataUri] = useState("");
+  const [failedFavicon, setFailedFavicon] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setFaviconDataUri("");
+    setFailedFavicon(false);
+    if (isExternalUrl(url)) {
+      getExternalFavicon(url).then((favicon) => {
+        if (active && typeof favicon === "string" && favicon.startsWith("data:image/")) {
+          setFaviconDataUri(favicon);
+        }
+      }).catch((error) => {
+        if (active) {
+          const code = typeof error === "string" && /^ERR_EXTERNAL_FAVICON_[A-Z_]+$/.test(error)
+            ? error
+            : "request failed";
+          logger.error("[SEQ-MD-04][FAVICON] external favicon request failed", code);
+        }
+      });
+    }
+    return () => { active = false; };
+  }, [url]);
+
+  return faviconDataUri && !failedFavicon
+    ? <img className="external-link-favicon" src={faviconDataUri} alt="" aria-hidden="true"
+      onError={() => setFailedFavicon(true)} />
+    : <SiteIcon site={site} t={t} />;
+}
+
 // [REQ-04-RULE-012] Opens a valid link in the OS browser through the Tauri opener plugin
 // and surfaces opener errors.
 export function ExternalLinkPreview({ url, children, t = translateTicket }) {
@@ -66,7 +101,7 @@ export function ExternalLinkPreview({ url, children, t = translateTicket }) {
     <>
       <a className="external-link-preview" href={url} target="_blank" rel="noopener noreferrer"
         onClick={open}>
-        {children ?? <><SiteIcon site={site} t={t} /><span>{t(site.name)}: {url}</span></>}
+        {children ?? <><ExternalLinkIcon url={url} site={site} t={t} /><span>{t(site.name)}: {url}</span></>}
       </a>
       {error ? <p role="alert">{t("Could not open external link:")} {error}</p> : null}
     </>
@@ -78,17 +113,20 @@ export function ExternalLinkPreview({ url, children, t = translateTicket }) {
 export function ExternalLinksView({ value, onEdit, disabled, t = translateTicket }) {
   return value.length ? (
     <ul className="external-links-read">
-      {value.map((url, index) => (
-        <li key={`${index}-${url}`}>
-          <Button id={`ticket-link-read-${index}`} className="ticket-content-trigger external-link-value" disabled={disabled}
-            aria-label={t("Edit external link {number}", { number: index + 1 })} onClick={onEdit}>
-            <SiteIcon site={externalLinkSite(url)} t={t} /><span>{url}</span>
-          </Button>
-          {isExternalUrl(url) ? <ExternalLinkPreview url={url} t={t}>
-            <span className="visually-hidden">{t("Open link {number}:", { number: index + 1 })} </span>{t("Open")}
-          </ExternalLinkPreview> : <p role="alert">{t("Invalid external URL:")} {url}</p>}
-        </li>
-      ))}
+      {value.map((url, index) => {
+        const site = externalLinkSite(url);
+        return (
+          <li key={`${index}-${url}`}>
+            <Button id={`ticket-link-read-${index}`} className="ticket-content-trigger external-link-value" disabled={disabled}
+              aria-label={t("Edit external link {number}", { number: index + 1 })} onClick={onEdit}>
+              <ExternalLinkIcon url={url} site={site} t={t} /><span>{url}</span>
+            </Button>
+            {isExternalUrl(url) ? <ExternalLinkPreview url={url} t={t}>
+              <span className="visually-hidden">{t("Open link {number}:", { number: index + 1 })} </span>{t("Open")}
+            </ExternalLinkPreview> : <p role="alert">{t("Invalid external URL:")} {url}</p>}
+          </li>
+        );
+      })}
     </ul>
   ) : (
     <Button id="ticket-links-read" className="ticket-content-trigger" disabled={disabled} onClick={onEdit}

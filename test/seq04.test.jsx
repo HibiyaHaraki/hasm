@@ -6,7 +6,7 @@ import { externalLinkSite, isExternalUrl } from "../src/features/entityTicket/Ex
 
 const openUrl = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl }));
-const api = vi.hoisted(() => ({ computeVisualizerLayout: vi.fn(), loadEntityDetail: vi.fn(), checkEntityMtime: vi.fn(), reloadEntityMarkdown: vi.fn(), saveEntityDetail: vi.fn(), switchWorkspaceCleanly: vi.fn(), loadHasmModelDb: vi.fn() }));
+const api = vi.hoisted(() => ({ computeVisualizerLayout: vi.fn(), loadEntityDetail: vi.fn(), checkEntityMtime: vi.fn(), reloadEntityMarkdown: vi.fn(), saveEntityDetail: vi.fn(), switchWorkspaceCleanly: vi.fn(), loadHasmModelDb: vi.fn(), getExternalFavicon: vi.fn() }));
 vi.mock("../src/features/hasm/api", async (importOriginal) => ({ ...await importOriginal(), ...api }));
 const detail = { name: "Original", markdownBody: "# Detail", loadedMtimeMs: 10, detail: { personName: "Original" } };
 function LocationProbe() { const location = useLocation(); return <output data-testid="location">{location.pathname}{location.state?.model ? ":model" : ""}</output>; }
@@ -17,7 +17,7 @@ function renderTicket(entityType = "PERSON", state = { path: "C:/demo" }) { retu
 // from the loading render can swallow the event and the mtime check never runs (flaky).
 async function focusWindow() { await act(async () => {}); window.dispatchEvent(new Event("focus")); }
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
-beforeEach(() => { api.computeVisualizerLayout.mockResolvedValue({ nodes3d: [], lines3d: [], warnings: [] }); });
+beforeEach(() => { api.computeVisualizerLayout.mockResolvedValue({ nodes3d: [], lines3d: [], warnings: [] }); api.getExternalFavicon.mockResolvedValue(null); });
 describe("SEQ-04 entity ticket", () => {
   const referenceModel = {
     people: [{ personId: "person-ada", personName: "Ada Lovelace" }],
@@ -520,24 +520,29 @@ describe("SEQ-04 entity ticket", () => {
   });
   it("TC-04-REACT-LINK-001 edits, saves, cancels and clears external links for every entity", async () => {
     for (const type of ["PERSON", "EXPERIENCE", "FACT", "LINK"]) {
+      api.getExternalFavicon.mockResolvedValue("data:image/png;base64,Zm9v");
       const original = ["https://x.com/ada/status/1", "https://www.google.com/maps/place/Tokyo"];
       api.loadEntityDetail.mockResolvedValue({ ...detail, detail: { link: original, [`${type.toLowerCase()}Name`]: "Original" } });
       api.saveEntityDetail.mockResolvedValue({});
       renderTicket(type);
       await screen.findByRole("button", { name: "Edit summary" });
-      expect(screen.getByRole("img", { name: "X icon" })).toBeInTheDocument();
-      expect(screen.getByRole("img", { name: "Google Maps icon" })).toBeInTheDocument();
+      await vi.waitFor(() => expect(screen.getByRole("button", { name: "Edit external link 1" }).querySelector(".external-link-favicon"))
+        .toHaveAttribute("src", "data:image/png;base64,Zm9v"));
+      expect(screen.getByRole("button", { name: "Edit external link 2" }).querySelector(".external-link-favicon"))
+        .toHaveAttribute("src", "data:image/png;base64,Zm9v");
       fireEvent.click(screen.getByRole("button", { name: "Edit external link 1" }));
       fireEvent.click(screen.getByRole("button", { name: "Add link" }));
       fireEvent.change(screen.getByLabelText("Link 3"), { target: { value: "https://example.org/page?a=1#part" } });
-      expect(screen.getByRole("img", { name: "Web page icon" })).toBeInTheDocument();
+      await vi.waitFor(() => expect(screen.getByRole("link", { name: "Web page: https://example.org/page?a=1#part" })
+        .querySelector(".external-link-favicon")).toHaveAttribute("src", "data:image/png;base64,Zm9v"));
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
       await vi.waitFor(() => expect(api.saveEntityDetail).toHaveBeenCalledWith(type, "C:/demo", {
         link: [...original, "https://example.org/page?a=1#part"], [`${type.toLowerCase()}Name`]: "Original",
       }));
       fireEvent.click(await screen.findByRole("button", { name: "Edit external link 1" }));
       fireEvent.change(screen.getByLabelText("Link 1"), { target: { value: "https://google.com/search?q=HASM" } });
-      expect(screen.getByRole("img", { name: "Google icon" })).toBeInTheDocument();
+      await vi.waitFor(() => expect(screen.getByRole("link", { name: "Google: https://google.com/search?q=HASM" })
+        .querySelector(".external-link-favicon")).toHaveAttribute("src", "data:image/png;base64,Zm9v"));
       fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
       expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Edit external link 1" }));
@@ -547,6 +552,48 @@ describe("SEQ-04 entity ticket", () => {
       await vi.waitFor(() => expect(api.saveEntityDetail).toHaveBeenLastCalledWith(type, "C:/demo", expect.objectContaining({ link: [] })));
       cleanup(); vi.resetAllMocks();
     }
+  });
+  it("TC-04-REACT-LINK-007 fetches page-declared favicons through IPC and displays the returned data URI", async () => {
+    const url = "https://example.org/articles?id=private#section";
+    const favicon = "data:image/png;base64,aWNvbg==";
+    api.getExternalFavicon.mockResolvedValue(favicon);
+    api.loadEntityDetail.mockResolvedValue({
+      ...detail,
+      detail: { personName: "Original", link: [url] },
+    });
+    renderTicket();
+    const linkText = await screen.findByRole("button", { name: "Edit external link 1" });
+    await vi.waitFor(() => expect(linkText.querySelector(".external-link-favicon")).toHaveAttribute("src", favicon));
+    expect(api.getExternalFavicon).toHaveBeenCalledWith(url);
+    expect(linkText.firstElementChild).toBe(linkText.querySelector(".external-link-favicon"));
+
+    fireEvent.click(linkText);
+    const editorPreview = await screen.findByRole("link", {
+      name: `Web page: ${url}`,
+    });
+    await vi.waitFor(() => expect(editorPreview.firstElementChild).toHaveAttribute("src", favicon));
+  });
+  it("TC-04-REACT-LINK-008 falls back to local icons when page favicon lookup fails or URLs are invalid", async () => {
+    api.getExternalFavicon.mockImplementation((url) => Promise.resolve(
+      url === "https://example.org/" ? "data:image/png;base64,broken" : null,
+    ));
+    api.loadEntityDetail.mockResolvedValue({
+      ...detail,
+      detail: { personName: "Original", link: ["https://example.org/", "https://other.example.org/", "javascript:alert(1)"] },
+    });
+    renderTicket();
+    const validLinkText = await screen.findByRole("button", { name: "Edit external link 1" });
+    await vi.waitFor(() => expect(validLinkText.querySelector(".external-link-favicon")).toHaveAttribute("src", "data:image/png;base64,broken"));
+    fireEvent.error(validLinkText.querySelector(".external-link-favicon"));
+    expect(within(validLinkText).getByRole("img", { name: "Web page icon" })).toBeInTheDocument();
+
+    const unavailableLinkText = screen.getByRole("button", { name: "Edit external link 2" });
+    await vi.waitFor(() => expect(api.getExternalFavicon).toHaveBeenCalledWith("https://other.example.org/"));
+    expect(within(unavailableLinkText).getByRole("img", { name: "Web page icon" })).toBeInTheDocument();
+    const invalidLinkText = screen.getByRole("button", { name: "Edit external link 3" });
+    expect(api.getExternalFavicon).toHaveBeenCalledTimes(2);
+    expect(invalidLinkText.querySelector(".external-link-favicon")).toBeNull();
+    expect(within(invalidLinkText).getByRole("img", { name: "Web page icon" })).toBeInTheDocument();
   });
   it("TC-04-REACT-LINK-002 preserves links when saving fails and rejects unsafe URLs", async () => {
     api.loadEntityDetail.mockResolvedValue({ ...detail, detail: { link: [] } });

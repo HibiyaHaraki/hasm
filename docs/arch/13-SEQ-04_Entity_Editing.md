@@ -3,8 +3,8 @@
 This document provides the complete detailed architectural specification for loading, validating, modifying, saving, canceling, checking external file modification timestamps or file deletions on window focus, refreshing Markdown, and navigating back from an entity detail ticket (PERSON, EXPERIENCE, FACT, LINK) modeled after a JIRA Task Ticket interface.
 
 * **Diagram Location:** `3. Entity Detail Pages` (`DetailPages` / `PersonDetail`, `ExpDetail`, `FactDetail`, `LinkDetail`)
-* **Key Tauri Functions:** `load_entity_detail`, `save_entity_metadata`, `check_entity_mtime`, `reload_entity_markdown`
-* **Description:** Demonstrates loading entity metadata from Rust in-memory state, verifying Markdown via `hasm_markdown.exe` with dynamic timeouts, executing entity-level Rust domain validation before persisting metadata to `hasm.db`, invalidating Rust model verification state (`is_verified = false`), checking `mtime` differences or file deletion on window focus to highlight the refresh action with appropriate visual urgency (Amber/Red), handling missing file exceptions by routing to `/error-markdown`, providing manual Markdown reload capability, and navigating back to the Visualizer with automatic re-verification triggers.
+* **Key Tauri Functions:** `load_entity_detail`, `save_entity_metadata`, `check_entity_mtime`, `reload_entity_markdown`, `get_external_favicon`
+* **Description:** Demonstrates loading entity metadata from Rust in-memory state, verifying Markdown via `hasm_markdown.exe` with dynamic timeouts, executing entity-level Rust domain validation before persisting metadata to `hasm.db`, invalidating Rust model verification state (`is_verified = false`), checking `mtime` differences or file deletion on window focus to highlight the refresh action with appropriate visual urgency (Amber/Red), resolving same-origin favicons from bounded page-HTML and image requests, handling missing file exceptions by routing to `/error-markdown`, providing manual Markdown reload capability, and navigating back to the Visualizer with automatic re-verification triggers.
 
 ---
 
@@ -618,12 +618,46 @@ stored arrays explicitly. Legacy IPC entities without the field deserialize
 with `[]`. Successful saves patch the matching entity in route model state and
 mark it unverified without reloading the package.
 
-Icons are local, theme-aware X/Google marks, a Maps pin, or a generic globe.
-Classification uses parsed hostname boundaries (not substring matching), so
-`x.com.example.org` remains generic. Icons need no remote favicon service.
-Valid references open in the OS browser with `@tauri-apps/plugin-opener`;
-opener failures are displayed. No arbitrary schemes can be opened. Icons and
-controls have accessible names; long URLs wrap within the ticket on mobile.
+External-link text is preceded by a best-effort favicon fetched through
+`get_external_favicon`. Rust requests the validated page HTML, parses a
+same-origin `rel=icon` from `<head>`, and may fall back to that origin's
+`/favicon.ico`. Requests omit credentials and referrers, pin public DNS
+addresses, reject private or special-purpose IP ranges and cross-origin
+redirects, and cap redirects, time, and response bytes. No third-party favicon
+service is used. Rust returns a bounded image data URI; absent or failed
+favicons leave the local, theme-aware X/Google marks, Maps pin, or generic globe
+in place. Classification uses parsed hostname boundaries (not substring
+matching), so `x.com.example.org` remains generic. Valid references open in
+the OS browser with `@tauri-apps/plugin-opener`; opener failures are displayed.
+No arbitrary schemes can be opened. Favicons are decorative, while link
+controls retain accessible names; long URLs wrap within the ticket on mobile.
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Ticket as ExternalLinksEditor
+    participant API as api.js
+    participant IPC as get_external_favicon
+    participant Page as External page
+    participant Icon as Same-origin icon
+    User->>Ticket: Open ticket containing an external URL
+    Ticket->>API: getExternalFavicon(url)
+    API->>IPC: Invoke validated URL
+    IPC->>IPC: Validate URL and pin public DNS addresses
+    IPC->>Page: Bounded GET page HTML; no referrer
+    Page-->>IPC: HTML response
+    IPC->>IPC: Parse same-origin rel=icon from head
+    opt Declared icon is usable
+        IPC->>Icon: Bounded GET declared icon
+        Icon-->>IPC: Image response
+    end
+    opt No usable declared icon
+        IPC->>Icon: Bounded GET /favicon.ico
+        Icon-->>IPC: Image response or failure
+    end
+    IPC-->>API: Data URI or None
+    API-->>Ticket: Render favicon or local site icon
+```
 
 ### 1.3 Large Package Cost Model
 

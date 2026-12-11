@@ -10,6 +10,7 @@ import * as api from "../src/features/hasm/api";
 vi.mock("../src/features/hasm/api", () => ({
   browseWorkspaceDirectory: vi.fn(),
   computeVisualizerLayout: vi.fn(),
+  getExternalFavicon: vi.fn().mockResolvedValue(null),
   createHasmWorkspace: vi.fn(),
   createPerson: vi.fn(),
   createExperience: vi.fn(),
@@ -133,6 +134,7 @@ describe("SEQ-08 entity creation navigation and forms", () => {
 
   it("TC-08-REACT-LINK-001 includes URL arrays in all four creation payloads", async () => {
     for (const [type, create] of [["PERSON", api.createPerson], ["EXPERIENCE", api.createExperience], ["FACT", api.createFact], ["LINK", api.createLink]]) {
+      api.getExternalFavicon.mockResolvedValue(null);
       create.mockResolvedValue({});
       api.loadHasmModelDb.mockResolvedValue(model);
       render(<MemoryRouter initialEntries={[{ pathname: "/entity-create", state: { model, path: "C:/fixture.hasm" } }]}>

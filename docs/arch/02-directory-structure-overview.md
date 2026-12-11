@@ -437,7 +437,8 @@ Self-contained and portable: copying this folder alongside `src/hasm_color_patte
 * **`layoutCalculator.js`**: Client-side layout kept in parity with the Rust `calculate_layout`, used when no Tauri backend is available.
 * **`layoutFilter.js`**, **`graph2DLayout.js`**, **`sampleModels.js`**, **`visualizer-design.css`**: Filter state, 2D row/lane math, bundled demo packages, and theme-variable styling.
 * **`src/features/entityTicket/TicketForm.jsx`**: Ticket summary and external URL-array metadata form.
-* **`src/features/entityTicket/ExternalLinksEditor.jsx`** and its co-located CSS: Shared URL-array editor used by the ticket and creation pages; HTTP(S) validation, hostname-based local site icons, accessible controls, and OS browser opener error reporting.
+* **`src/features/entityTicket/ExternalLinksEditor.jsx`** and its co-located CSS: Shared URL-array editor and ticket display; HTTP(S) validation, async Tauri favicon lookup with local site-icon fallback, accessible controls, and OS browser opener error reporting.
+* **`src-tauri/src/hasm/external_favicon_commands.rs`**: Bounded HTTP(S) page/icon retrieval, same-origin `rel=icon` parsing and redirects, public-address validation, and data-URI response for ticket icons.
 * **`src-tauri/src/hasm/service.rs`**: The shared `ensure_schema` initializer owns additive external URL column migration for both model loading and workspace creation. Typed getters/saves and whole-model persistence carry `link` separately from graph IDs.
 * **`entity/RefreshButton.jsx`**: Dynamic refresh button component supporting normal, Amber pulsing, and Red danger visual states.
 

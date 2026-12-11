@@ -182,5 +182,7 @@ export function loadEntityDetail(modelRoot, entityType, entityId) { return invok
 export function checkEntityMtime(modelRoot, entityType, entityId, lastLoadedMtimeMs) { return invoke("check_entity_mtime", { modelRoot, entityType, entityId, lastLoadedMtimeMs }); }
 // [SEQ-MD-04][REQ-04-FUNC-507][REQ-06-FUNC-304] Re-reads and re-verifies the entity Markdown for manual refresh and error recovery.
 export function reloadEntityMarkdown(modelRoot, entityType, entityId) { return invoke("reload_entity_markdown", { modelRoot, entityType, entityId }); }
+// [SEQ-MD-04][REQ-04-RULE-012] Fetches a validated page's declared same-origin favicon through Rust.
+export function getExternalFavicon(url) { return invoke("get_external_favicon", { url }); }
 // [SEQ-MD-05][REQ-05-FUNC-101] Spawns hasm_markdown.exe detached against the entity UUID directory [REQ-05-RULE-002].
 export function launchExternalMarkdownApp(modelRoot, entityType, entityId) { return invoke("launch_external_markdown_app", { modelRoot, entityType, entityId }); }

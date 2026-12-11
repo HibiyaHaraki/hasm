@@ -56,6 +56,13 @@
   height: 1.5rem;
 }
 
+.external-link-favicon {
+  flex: 0 0 1.25rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  object-fit: contain;
+}
+
 .external-links-read {
   list-style: none;
   padding: 0;
