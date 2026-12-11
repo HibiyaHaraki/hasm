@@ -6,6 +6,19 @@ This document details the visual concept, 3D space mapping logic, state validati
 
 ## 1. Visual & Conceptual Metaphor: Git-like 3D Timeline
 
+### Entity marks (REQ-03-RULE-023)
+
+The logo generator draws a person silhouette, branching timeline, concentric
+fact marker, and connected endpoints. Its transparent SVGs live in the shared
+visualizer's nested `hasm_logo` submodule and are used as current-color masks.
+Hosts initialize submodules recursively and supply sibling color-pattern and
+logger modules; sample graphs use the existing JavaScript layout without Tauri.
+Hover tooltips and the
+standalone inspector replace bracketed entity types with labeled icons; unknown
+types remain visible as text. The host creation selector reuses the same marks
+decoratively alongside its existing accessible text labels. Graph geometry,
+selection, IPC and serialized entities do not change.
+
 ### Instant and Interval FACTs (REQ-03-RULE-022)
 
 The existing FACT identity and `occurredAt` start remain unchanged. The approved

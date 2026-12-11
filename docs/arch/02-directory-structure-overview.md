@@ -34,6 +34,11 @@ tone. Every graph renderer and ticket badge reuses that map, so matching entitie
 and references share colors within each graph. See
 [SEQ-04](./13-SEQ-04_Entity_Editing.md#compact-entity-extended-commit-graph).
 
+Entity logo ownership: the nested `src/hasm_visualizer/hasm_logo` submodule
+generates the canonical SVGs used directly by the visualizer and host creation
+page. Recursive submodule initialization supplies those assets to other hosts;
+the visualizer still uses sibling color-pattern and logger modules.
+
 `src/features/entityTicket/EntityDeleteDialog.jsx` owns confirmation and
 relationship choices; `src-tauri/src/hasm/entity_deletion_commands.rs` owns
 validated transactional deletion, archives and interrupted-operation recovery.

@@ -64,6 +64,16 @@ afterEach(() => {
 });
 
 describe("SEQ-08 entity creation navigation and forms", () => {
+  it("TC-08-ICON-001 shows the shared decorative icons without changing entity button names", () => {
+    render(<MemoryRouter initialEntries={[{ state: { model, path: "fixture.hasm" } }]}><EntityCreatePage /></MemoryRouter>);
+    for (const type of ["PERSON", "EXPERIENCE", "FACT", "LINK"]) {
+      const button = screen.getByRole("button", { name: type, exact: true });
+      expect(button.querySelector(`.HasmEntityIcon_${type}`)).toHaveAttribute("aria-hidden", "true");
+      fireEvent.click(button);
+      expect(screen.getByRole("button", { name: `Create ${type}` })).toBeInTheDocument();
+    }
+  });
+
   it("TC-08-REACT-SEARCH-001 independently searches LINK endpoints and submits selected entities", async () => {
     api.createLink.mockResolvedValue({});
     api.loadHasmModelDb.mockResolvedValue(model);

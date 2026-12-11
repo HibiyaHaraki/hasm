@@ -1,5 +1,5 @@
 import React from "react";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -179,7 +179,8 @@ describe("EVAL-03 Tauri IPC bridge contract", () => {
       }
       const earlyCircle = circles()[facts.findIndex((node) => node.id === "early")];
       fireEvent.pointerEnter(earlyCircle, { clientX: 100, clientY: 100 });
-      expect(container.querySelector(".HasmVisualizer_Tooltip")).toHaveTextContent("[FACT] Early");
+      expect(container.querySelector(".HasmVisualizer_Tooltip")).toHaveTextContent("Early");
+      expect(within(container.querySelector(".HasmVisualizer_Tooltip")).getByRole("img", { name: "FACT" })).toBeInTheDocument();
       expect(container.querySelector(".HasmVisualizer_Tooltip")).toHaveTextContent("2026-01-01");
       fireEvent.pointerLeave(earlyCircle);
       expect(container.querySelector(".HasmVisualizer_Tooltip")).toBeNull();

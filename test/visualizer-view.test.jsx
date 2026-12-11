@@ -12,6 +12,7 @@ import LoadingModelPage from "../src/pages/LoadingModelPage";
 import EntityInfoPreview from "../src/features/entityTicket/EntityInfoPreview";
 import EntityDetailPage from "../src/pages/EntityDetailPage";
 import HasmVisualizerComponent from "../src/hasm_visualizer/HasmVisualizerComponent.jsx";
+import { EntityIcon } from "../src/hasm_visualizer/EntityIcon.jsx";
 
 const bridge = vi.hoisted(() => ({ invoke: vi.fn(), listen: vi.fn().mockResolvedValue(() => {}) }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: bridge.invoke }));
@@ -339,6 +340,48 @@ it("TC-03-VIEW-OWNER-002 shows owner names received from the 3D hover callback",
   await waitFor(() => expect(hover).toBeTypeOf("function"));
   act(() => hover({ id: "child", entityType: "EXPERIENCE", label: "Research", personName: "Ada, Grace" }, { clientX: 5, clientY: 5 }));
   expect(container.querySelector(".HasmVisualizer_Tooltip")).toHaveTextContent("Owner: Ada, Grace");
+});
+
+it("TC-03-ICON-001 renders accessible entity icons in visualizer hover and inspector", async () => {
+  let hover;
+  let select;
+  vi.spyOn(renderer3D, "createCommitGraph").mockImplementation((_, __, ___, onSelect, onHover) => {
+    select = onSelect;
+    hover = onHover;
+    return () => {};
+  });
+  const { container } = render(<HasmVisualizerComponent model={model} />);
+  fireEvent.click(screen.getByRole("button", { name: "3D" }));
+  await waitFor(() => expect(hover).toBeTypeOf("function"));
+  for (const type of ["PERSON", "EXPERIENCE", "FACT", "LINK"]) {
+    const node = { id: "entity", entityType: type, label: "Example", x: 0, y: 0, z: 0 };
+    act(() => hover(node, { clientX: 5, clientY: 5 }));
+    const tooltip = container.querySelector(".HasmVisualizer_Tooltip");
+    expect(within(tooltip).getByRole("img", { name: type })).toHaveClass(`HasmEntityIcon_${type}`);
+    expect(tooltip).not.toHaveTextContent(`[${type}]`);
+    act(() => select(node));
+    const inspector = container.querySelector(".HasmVisualizer_InspectorTitle");
+    expect(within(inspector).getByRole("img", { name: type })).toBeInTheDocument();
+    expect(inspector).toHaveTextContent("Example");
+  }
+});
+
+it("TC-03-ICON-002 preserves unknown entity types as visible text", () => {
+  render(<EntityIcon type="UNKNOWN" />);
+  expect(screen.getByText("UNKNOWN")).toBeVisible();
+  expect(screen.queryByRole("img")).not.toBeInTheDocument();
+});
+
+it("TC-03-ICON-004 renders and selects a standalone sample graph without Tauri", async () => {
+  const { container } = render(<HasmVisualizerComponent />);
+  await waitFor(() => expect(container.querySelectorAll(".HasmVisualizer_GraphHoverable2D").length).toBeGreaterThan(0));
+  const fact = container.querySelector("circle");
+  expect(fact).not.toBeNull();
+  fireEvent.pointerEnter(fact, { clientX: 10, clientY: 10 });
+  expect(within(container.querySelector(".HasmVisualizer_Tooltip")).getByRole("img", { name: "FACT" })).toBeInTheDocument();
+  fireEvent.click(fact);
+  expect(within(container.querySelector(".HasmVisualizer_InspectorTitle")).getByRole("img", { name: "FACT" })).toBeInTheDocument();
+  expect(bridge.invoke).not.toHaveBeenCalled();
 });
 
 it("TC-03-BUDGET-003 / TC-03-VIEW-OWNER-003 applies the layout FACT budget in all views and preserves owner context", async () => {
