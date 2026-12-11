@@ -7,6 +7,8 @@ import ProtectedRoute from "../src/features/navigation/ProtectedRoute";
 import FactTimeFields from "../src/components/FactTimeFields";
 import SelectModelPage from "../src/pages/SelectModelPage";
 import VisualizerPage from "../src/pages/VisualizerPage";
+import { ExternalLinksEditor } from "../src/features/entityTicket/ExternalLinksEditor";
+import { ExperienceMultiSelect } from "../src/hasm_visualizer/ExperienceMultiSelect";
 import { ThemeProvider } from "../src/features/theme/ThemeContext";
 import {
   COLOR_PATTERNS,
@@ -23,6 +25,8 @@ const bootstrapCss = readFileSync(resolve("node_modules", "bootstrap", "dist", "
 const appCss = readFileSync(resolve("src", "App.css"), "utf8");
 const selectModelCss = readFileSync(resolve("src", "pages", "SelectModelPage.css"), "utf8");
 const factTimeFieldsCss = readFileSync(resolve("src", "components", "FactTimeFields.css"), "utf8");
+const externalLinksCss = readFileSync(resolve("src", "features", "entityTicket", "ExternalLinksEditor.css"), "utf8");
+const experienceMultiCss = readFileSync(resolve("src", "hasm_visualizer", "ExperienceMultiSelect.css"), "utf8");
 
 const api = vi.hoisted(() => ({
   switchWorkspaceCleanly: vi.fn(),
@@ -252,6 +256,92 @@ describe("SEQ-07 global navigation and status", () => {
       }
     } finally {
       styles.forEach((style) => style.remove());
+    }
+  });
+
+  it("TC-07-REACT-018 renders link and EXPERIENCE removal as red crosses with readable contrast in every palette", () => {
+    const cssFiles = [bootstrapCss, appCss, externalLinksCss, experienceMultiCss];
+    const styles = cssFiles.map(() => {
+      const style = document.createElement("style");
+      document.head.appendChild(style);
+      return style;
+    });
+    try {
+      render(
+        <main className="app-shell">
+          <ExternalLinksEditor value={["invalid-url"]} onChange={vi.fn()} />
+          <ExperienceMultiSelect id="remove-experience" label="EXPERIENCE" options={[{ id: "teaching", label: "Teaching" }]}
+            value={["teaching"]} onChange={vi.fn()} />
+        </main>,
+      );
+      const removalButtons = [
+        screen.getByRole("button", { name: "Remove link 1" }),
+        screen.getByRole("button", { name: "Remove Teaching" }),
+      ];
+      const channels = (color) => {
+        const values = color.match(/[\d.]+/g)?.map(Number);
+        expect(values?.length, `Unresolved CSS color: ${color}`).toBeGreaterThanOrEqual(3);
+        return color.startsWith("color(srgb")
+          ? values.slice(0, 3).map((value) => value * 255)
+          : values.slice(0, 3);
+      };
+      const composite = (foreground, background) => {
+        const values = channels(foreground);
+        const under = channels(background);
+        const alpha = foreground.match(/[\d.]+/g)?.map(Number)[3] ?? 1;
+        return `rgb(${values.map((value, index) => Math.round(value * alpha + under[index] * (1 - alpha))).join(", ")})`;
+      };
+      const luminance = (color) => {
+        const [r, g, b] = channels(color).map((value) => {
+          const channel = value / 255;
+          return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const contrast = (foreground, background) => {
+        const values = [luminance(foreground), luminance(background)];
+        return (Math.max(...values) + 0.05) / (Math.min(...values) + 0.05);
+      };
+      for (const pattern of COLOR_PATTERNS) {
+        const variables = getThemeVariables(pattern.id);
+        styles.forEach((style, index) => {
+          style.textContent = cssFiles[index].replace(/var\((--theme-[\w-]+)\)/g, (original, name) => variables[name] ?? original);
+        });
+        const appSurface = getComputedStyle(document.querySelector(".app-shell")).backgroundColor;
+        for (const button of removalButtons) {
+          expect(button.textContent).toBe("×");
+          const foreground = getComputedStyle(button).color;
+          expect(channels(foreground)[0]).toBeGreaterThan(channels(foreground)[1]);
+          expect(channels(foreground)[0]).toBeGreaterThan(channels(foreground)[2]);
+          const badge = button.closest(".experience-multi-badge");
+          const background = badge
+            ? composite(getComputedStyle(badge).backgroundColor, appSurface)
+            : appSurface;
+          expect(
+            contrast(foreground, background),
+            `${pattern.id} ${button.getAttribute("aria-label")} contrast (${foreground} on ${background})`,
+          ).toBeGreaterThanOrEqual(3);
+        }
+      }
+    } finally {
+      styles.forEach((style) => style.remove());
+    }
+  });
+
+  it("TC-07-REACT-019 rejects visible Remove text on per-item removal controls", () => {
+    render(
+      <>
+        <ExternalLinksEditor value={["invalid-url"]} onChange={vi.fn()} />
+        <ExperienceMultiSelect id="remove-experience" label="EXPERIENCE" options={[{ id: "teaching", label: "Teaching" }]}
+          value={["teaching"]} onChange={vi.fn()} />
+      </>,
+    );
+    for (const button of [
+      screen.getByRole("button", { name: "Remove link 1" }),
+      screen.getByRole("button", { name: "Remove Teaching" }),
+    ]) {
+      expect(button.textContent).not.toMatch(/remove/i);
+      expect(button.textContent).toBe("×");
     }
   });
 

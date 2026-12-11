@@ -114,8 +114,11 @@ export function ExternalLinksEditor({ value, onChange, disabled = false, autoFoc
                 onChange={(event) => onChange(value.map((item, position) => position === index ? event.target.value : item))} />
               {!valid ? <Form.Control.Feedback type="invalid" id={`external-link-error-${index}`}>{t("Enter an absolute HTTP(S) URL without credentials or whitespace.")}</Form.Control.Feedback> : null}
             </Form.Group>
-            <Button type="button" className="btn-hasm-outline" variant="outline-secondary"
-              aria-label={t("Remove link {number}", { number: index + 1 })} onClick={() => onChange(value.filter((_, position) => position !== index))}>{t("Remove")}</Button>
+            <Button type="button" className="btn-remove-cross" variant="outline-secondary"
+              aria-label={t("Remove link {number}", { number: index + 1 })}
+              onClick={() => onChange(value.filter((_, position) => position !== index))}>
+              <span aria-hidden="true">×</span>
+            </Button>
             {valid ? <ExternalLinkPreview url={url} t={t} /> : null}
           </div>
         );
