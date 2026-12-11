@@ -256,7 +256,13 @@ sequenceDiagram
 
 ### Chapter 2: Entity Creation & File Scaffolding (`create_person / experience / fact`)
 
-Triggered from a **dedicated Entity Creation page** (`/entity-create`) opened by the **"Create New Entity"** button on the Visualizer (`/visualizer`). Each entity type uses a split frontend component so form design can evolve independently. The backend validates input, writes SQLite records, scaffolds `{ENTITY_TYPE}/{UUID}/main.md`, updates Rust memory, and invalidates verification state (`is_verified = false`).
+Triggered from a **dedicated Entity Creation page** (`/entity-create`) opened by the **"+ Create New Entity"** button on the Visualizer (`/visualizer`); the plus is decorative and does not change the accessible name. Each entity type uses a split frontend component so form design can evolve independently. The backend validates input, writes SQLite records, scaffolds `{ENTITY_TYPE}/{UUID}/main.md`, updates Rust memory, and invalidates verification state (`is_verified = false`).
+
+Default `main.md` FrontMatter contains the entity type and human-readable name,
+not the entity UUID. The H1 and relationship rows are also human-readable; the
+backend resolves selected relationship UUIDs to names before writing the Markdown.
+UUIDs remain in the database, IPC bindings, and entity folder paths, not in the
+generated Markdown content.
 
 The FACT **Belonging EXPERIENCE** and EXPERIENCE **Parent EXPERIENCE** controls
 are multi-select lists backed by the complete `model.experiences` collection
@@ -375,7 +381,7 @@ sequenceDiagram
         
         Rust->>FS: Create directory: {workspace}/{ENTITY_TYPE}/{UUID}/
         Rust->>FS: Create assets/ subdirectory
-        Rust->>FS: Write main.md with identity FrontMatter, title, input table, and Notes
+        Rust->>FS: Write main.md with type/name FrontMatter, title, readable input table, and Notes
 
         break On Transaction / File Write Failure or Timeout (> 5,000ms)
             Rust->>DB: ROLLBACK SQLite Transaction

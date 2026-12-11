@@ -127,6 +127,20 @@ p {
   border-color: var(--theme-secondary);
 }
 
+.btn-add-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  min-height: 2.375rem;
+}
+
+.btn-add-item-mark {
+  font-size: 1.3em;
+  font-weight: 700;
+  line-height: 1;
+}
+
 /* Shared icon-only affordance for per-item removal across host and picker controls. */
 .btn.btn-remove-cross,
 .experience-multi .experience-multi-badge button {

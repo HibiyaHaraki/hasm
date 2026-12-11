@@ -260,7 +260,11 @@ describe("SEQ-08 entity creation navigation and forms", () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(await screen.findByRole("button", { name: "Create New Entity" }));
+    const createEntityButton = await screen.findByRole("button", { name: "Create New Entity" });
+    expect(createEntityButton).toHaveClass("btn-add-item");
+    expect(createEntityButton.querySelector(".btn-add-item-mark")).toHaveTextContent("+");
+    expect(createEntityButton.querySelector(".btn-add-item-mark")).toHaveAttribute("aria-hidden", "true");
+    fireEvent.click(createEntityButton);
     expect(await screen.findByTestId("location")).toHaveTextContent("/entity-create");
   });
 

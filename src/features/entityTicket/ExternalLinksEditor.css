@@ -109,17 +109,3 @@
   line-height: 1.4;
   text-decoration: none;
 }
-
-.btn-add-item {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4em;
-  min-height: 2.375rem;
-}
-
-.btn-add-item-mark {
-  font-size: 1.3em;
-  font-weight: 700;
-  line-height: 1;
-}

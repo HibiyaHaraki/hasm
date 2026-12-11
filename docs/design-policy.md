@@ -18,7 +18,9 @@ theme and accessibility guidance.
 
 - When the item being added is clear, use a visible `+` immediately before a
   concise action label, such as `+ Add link`. Treat the plus as decorative for
-  assistive technology; the text supplies the accessible name.
+  assistive technology; the text supplies the accessible name. Apply the same
+  shared sizing and alignment to entity-creation actions such as `+ Create New
+  Entity` on the Visualizer.
 - Render per-item removal as a red, cross-only icon button with an accessible,
   item-specific name. Use the same centered square hit area and glyph sizing
   wherever removable badges or form rows appear; align it to the associated
