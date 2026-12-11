@@ -1,0 +1,59 @@
+.fact-time-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 100%;
+}
+
+.fact-time-mode-option {
+  display: inline-block;
+  padding: 0.15rem 0.1rem;
+  color: var(--theme-text);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.fact-time-mode-option.is-active {
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--theme-primary);
+  text-underline-offset: 0.2em;
+}
+
+.fact-time-switch.form-switch {
+  display: flex;
+  flex: 0 0 3.25rem;
+  align-items: center;
+  width: 3.25rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.fact-time-switch.form-switch .form-check-input {
+  float: none;
+  margin: 0;
+  width: 3.25rem;
+  height: 1.75rem;
+  border: 1px solid var(--theme-border);
+  border-radius: 999px;
+  background-color: var(--theme-input-bg);
+  background-position: left 0.25rem center;
+  background-size: 1.2rem 1.2rem;
+  cursor: pointer;
+}
+
+.fact-time-switch.form-switch .form-check-input:checked {
+  border-color: var(--theme-primary);
+  background-color: var(--theme-primary);
+  background-position: right 0.25rem center;
+}
+
+.fact-time-switch.form-switch .form-check-input:focus-visible {
+  outline: 2px solid var(--theme-primary);
+  outline-offset: 3px;
+}
+
+.fact-time-switch.form-switch .form-check-input:disabled {
+  cursor: not-allowed;
+}

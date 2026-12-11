@@ -312,7 +312,7 @@ describe("SEQ-08 entity creation navigation and forms", () => {
   it("TC-08-REACT-009 rejects inverted Interval calendar dates before creation", async () => {
     render(<MemoryRouter initialEntries={[{ state: { model, path: "C:/fixture.hasm" } }]}><EntityCreatePage /></MemoryRouter>);
     fireEvent.click(screen.getByRole("button", { name: "FACT" }));
-    fireEvent.change(screen.getByLabelText("Timing"), { target: { value: "interval" } });
+    fireEvent.click(screen.getByRole("switch", { name: "Timing: Instant" }));
     expect(screen.getByLabelText("Start date")).toHaveAttribute("type", "date");
     expect(screen.getByLabelText("End date")).toHaveAttribute("type", "date");
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Backdated" } });

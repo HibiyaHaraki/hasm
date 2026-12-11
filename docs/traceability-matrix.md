@@ -9,7 +9,7 @@ Code locations come from `[REQ-...]` comment tags on exported functions,
 classes, Rust `pub` items, and Tauri commands.
 
 - Requirements: **354**
-- Test cases: **555**
+- Test cases: **557**
 - Tagged code items: **188 / 188**
 
 ## docs/req/10-REQ-01_AppLaunch_AppValidation.md
@@ -206,7 +206,7 @@ classes, Rust `pub` items, and Tauri commands.
 
 | Requirement | Code references | Positive tests | Negative tests |
 | --- | --- | --- | --- |
-| `REQ-04-RULE-031` | `src/components/FactTimeFields.jsx:6` factTimeMode<br/>`src/components/FactTimeFields.jsx:11` isFactIntervalValid<br/>`src/components/FactTimeFields.jsx:23` FactTimeFields<br/>`src/features/entityCreation/components/CreateFactForm.jsx:8` CreateFactForm<br/>`src/features/entityTicket/TicketForm.jsx:12` DETAIL_FIELDS<br/>`src/features/entityTicket/TicketForm.jsx:50` TicketForm<br/>`src/pages/EntityCreatePage.jsx:27` EntityCreatePage<br/>`src-tauri/src/hasm/definitions/fact.rs:14` Fact<br/>`src-tauri/src/hasm/definitions/fact.rs:32` timestamp<br/>`src-tauri/src/hasm/definitions/fact.rs:40` verify_interval | `TC-04-INTERVAL-001`<br/>`TC-04-INTERVAL-003`<br/>`TC-04-INTERVAL-004` | `TC-04-INTERVAL-002`<br/>`TC-04-INTERVAL-005`<br/>`TC-04-INTERVAL-006` |
+| `REQ-04-RULE-031` | `src/components/FactTimeFields.jsx:7` factTimeMode<br/>`src/components/FactTimeFields.jsx:12` isFactIntervalValid<br/>`src/components/FactTimeFields.jsx:24` FactTimeFields<br/>`src/features/entityCreation/components/CreateFactForm.jsx:8` CreateFactForm<br/>`src/features/entityTicket/TicketForm.jsx:12` DETAIL_FIELDS<br/>`src/features/entityTicket/TicketForm.jsx:50` TicketForm<br/>`src/pages/EntityCreatePage.jsx:27` EntityCreatePage<br/>`src-tauri/src/hasm/definitions/fact.rs:14` Fact<br/>`src-tauri/src/hasm/definitions/fact.rs:32` timestamp<br/>`src-tauri/src/hasm/definitions/fact.rs:40` verify_interval | `TC-04-INTERVAL-001`<br/>`TC-04-INTERVAL-003`<br/>`TC-04-INTERVAL-004` | `TC-04-INTERVAL-002`<br/>`TC-04-INTERVAL-005`<br/>`TC-04-INTERVAL-006` |
 | `REQ-04-RULE-030` | `src/features/entityTicket/EntityConvertDialog.jsx:11` EntityConvertDialog<br/>`src/features/hasm/api.js:174` convertEntity<br/>`src/pages/EntityDetailPage.jsx:28` EntityDetailPage<br/>`src/pages/LoadingModelPage.jsx:48` LoadingModelPage<br/>`src-tauri/src/hasm/entity_deletion_commands.rs:74` ConvertRequest<br/>`src-tauri/src/hasm/entity_deletion_commands.rs:87` ConvertResult<br/>`src-tauri/src/hasm/entity_deletion_commands.rs:97` convert_entity | `TC-NAV-CONVERT-001`<br/>`TC-04-IPC-CONVERT-001` | `TC-NAV-CONVERT-002`<br/>`TC-NAV-CONVERT-003`<br/>`TC-04-IPC-CONVERT-002`<br/>`TC-04-IPC-CONVERT-003`<br/>`TC-NAV-DELETE-004` |
 | `REQ-04-RULE-028` | `src/features/entityTicket/EntityDeleteDialog.jsx:8` EntityDeleteDialog<br/>`src/features/entityTicket/EntityReferences.js:97` relatedLinkIds<br/>`src/features/hasm/api.js:168` deleteEntity<br/>`src-tauri/src/hasm/entity_deletion_commands.rs:17` DeleteRequest<br/>`src-tauri/src/hasm/entity_deletion_commands.rs:307` delete_entity | `TC-NAV-DELETE-001`<br/>`TC-NAV-DELETE-003`<br/>`TC-04-IPC-DELETE-001`<br/>`TC-04-IPC-DELETE-002` | `TC-NAV-DELETE-002`<br/>`TC-NAV-DELETE-004`<br/>`TC-NAV-DELETE-005`<br/>`TC-04-IPC-DELETE-003` |
 | `REQ-04-RULE-029` | `src/features/entityTicket/EntityDeleteDialog.jsx:8` EntityDeleteDialog<br/>`src/features/hasm/api.js:168` deleteEntity<br/>`src-tauri/src/hasm/entity_deletion_commands.rs:17` DeleteRequest<br/>`src-tauri/src/hasm/entity_deletion_commands.rs:44` DeleteResult<br/>`src-tauri/src/hasm/entity_deletion_commands.rs:307` delete_entity | `TC-NAV-DELETE-001`<br/>`TC-NAV-DELETE-003`<br/>`TC-04-IPC-DELETE-001`<br/>`TC-04-IPC-DELETE-002`<br/>`TC-04-IPC-DELETE-006` | `TC-NAV-DELETE-005`<br/>`TC-04-IPC-DELETE-003`<br/>`TC-04-IPC-DELETE-004`<br/>`TC-04-IPC-DELETE-005` |
@@ -363,7 +363,7 @@ classes, Rust `pub` items, and Tauri commands.
 | `REQ-07-RULE-003` | `src/features/hasm/api.js:121` switchWorkspaceCleanly<br/>`src/features/navigation/GlobalNavbar.jsx:17` GlobalNavbar<br/>`src-tauri/src/hasm/model_commands.rs:92` switch_workspace_cleanly | `TC-07-E2E-005`<br/>`TC-07-RUST-002`<br/>`TC-07-RUST-003`<br/>`TC-07-RUST-004` | `TC-07-RUST-005` |
 | `REQ-07-RULE-004` | `src/features/navigation/GlobalNavbar.jsx:17` GlobalNavbar | `TC-07-REACT-005`<br/>`TC-07-REACT-011` | `TC-07-REACT-009` |
 | `REQ-07-RULE-005` | `src/features/navigation/GlobalNavbar.jsx:17` GlobalNavbar<br/>`src/features/theme/ThemeContext.jsx:11` ThemeProvider | `TC-07-E2E-006`<br/>`TC-07-REACT-006`<br/>`TC-07-REACT-013`<br/>`TC-07-REACT-016` | `TC-07-REACT-014`<br/>`TC-07-REACT-015` |
-| `REQ-07-RULE-006` | `src/features/entityCreation/components/ExperienceSelect.jsx:11` ExperienceSelect<br/>`src/features/navigation/GlobalNavbar.jsx:17` GlobalNavbar | `TC-07-NAV-CONTRAST-001`<br/>`TC-02-REACT-THEME-001` | `TC-07-REACT-017` |
+| `REQ-07-RULE-006` | `src/features/entityCreation/components/ExperienceSelect.jsx:11` ExperienceSelect<br/>`src/features/navigation/GlobalNavbar.jsx:17` GlobalNavbar | `TC-07-NAV-CONTRAST-001`<br/>`TC-07-FORM-CONTRAST-001`<br/>`TC-02-REACT-THEME-001` | `TC-07-REACT-017`<br/>`TC-07-REACT-017` |
 | `REQ-07-DATA-001` | — | `TC-07-RUST-001`<br/>`TC-07-RUST-004` | `TC-07-RUST-005` |
 | `REQ-07-DATA-002` | — | `TC-07-REACT-016`<br/>`TC-07-RUST-001` | `TC-07-REACT-015` |
 | `REQ-07-FUNC-101` | `src/features/navigation/ProtectedRoute.jsx:20` ProtectedRoute | `TC-07-E2E-001`<br/>`TC-07-REACT-001` | `TC-07-REACT-007` |
@@ -518,9 +518,9 @@ classes, Rust `pub` items, and Tauri commands.
 | `src-tauri/src/lib.rs:20` pub fn **run** | `REQ-01-FUNC-001` `REQ-01-RULE-009` |
 | `src/App.jsx:61` default export **App** | `REQ-07-RULE-001` `REQ-07-FUNC-301` `REQ-02-RULE-003` `REQ-02-FUNC-108` `REQ-02-FUNC-109` |
 | `src/components/DateInput.jsx:7` function **DateInput** | `REQ-04-RULE-017` `REQ-08-022` |
-| `src/components/FactTimeFields.jsx:23` function **FactTimeFields** | `REQ-04-RULE-031` |
-| `src/components/FactTimeFields.jsx:6` function **factTimeMode** | `REQ-04-RULE-031` |
-| `src/components/FactTimeFields.jsx:11` function **isFactIntervalValid** | `REQ-04-RULE-031` |
+| `src/components/FactTimeFields.jsx:24` function **FactTimeFields** | `REQ-04-RULE-031` |
+| `src/components/FactTimeFields.jsx:7` function **factTimeMode** | `REQ-04-RULE-031` |
+| `src/components/FactTimeFields.jsx:12` function **isFactIntervalValid** | `REQ-04-RULE-031` |
 | `src/features/entityCreation/components/CreateExperienceForm.jsx:10` default export **CreateExperienceForm** | `REQ-08-011` `REQ-08-014` `REQ-08-017` `REQ-08-018` `REQ-08-023` |
 | `src/features/entityCreation/components/CreateFactForm.jsx:8` default export **CreateFactForm** | `REQ-04-RULE-031` `REQ-08-012` `REQ-08-014` `REQ-08-017` `REQ-08-018` `REQ-08-022` |
 | `src/features/entityCreation/components/CreateLinkForm.jsx:7` default export **CreateLinkForm** | `REQ-08-013` `REQ-08-014` `REQ-08-018` `REQ-08-019` |

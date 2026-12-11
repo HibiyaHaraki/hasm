@@ -13,10 +13,11 @@ This document provides the complete detailed architectural specification for loa
 ### Instant / Interval FACT editing
 
 `FactTimeFields` is shared with SEQ-08. The draft-only mode defaults to Instant
-for legacy missing ends and equal normalized timestamps. Instant disables the
-end calendar and mirrors every start change, including the preserved ISO time/
-offset suffix. Interval enables both calendars; Save requires an end strictly
-after the start. Language changes and cancellation retain the normal ticket
+for legacy missing ends and equal normalized timestamps and is selected with an
+accessible two-state switch rather than a dropdown. Instant disables the end
+calendar and mirrors every start change, including the preserved ISO time/offset
+suffix. Interval enables both calendars; Save requires an end strictly after the
+start. Language changes and cancellation retain the normal ticket
 draft lifecycle. Reading mode adds the end only for an interval.
 
 ```mermaid
@@ -26,7 +27,7 @@ sequenceDiagram
     participant Page as EntityDetailPage
     participant IPC as save_fact_detail
     participant DB as service / SQLite
-    User->>Form: Select Instant or Interval, choose dates
+    User->>Form: Toggle Instant / Interval, choose dates
     Form->>Page: Update draft only
     User->>Page: Save Details
     Page->>Page: Instant: end = start; Interval: validate ordered bounds

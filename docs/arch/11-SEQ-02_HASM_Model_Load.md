@@ -34,10 +34,12 @@ path and validation; duplicate picker requests are blocked, and dialog errors
 are logged with `[SEQ-MD-02][SELECT]` and displayed on the page.
 
 Successfully verified workspace paths are stored in local storage, newest first,
-and offered on the selection page across sessions. A candidate fills the same
-path field and must pass the same validation as manual input. Failed loads and
-temporary tutorials are not recorded. History read/write errors are logged and
-shown without preventing ordinary use.
+and offered in an accessible, vertically scrollable suggestion list anchored to
+the workspace path field. Focusing or clicking the field opens the list; typing
+filters it, and keyboard arrows/Enter or pointer selection fill the same field.
+Every candidate must pass the same validation as manual input before Open is
+enabled. Failed loads and temporary tutorials are not recorded. History
+read/write errors are logged and shown without preventing ordinary use.
 
 ```mermaid
 sequenceDiagram
@@ -45,6 +47,13 @@ sequenceDiagram
     participant Select as SelectModelPage
     participant Dialog as Native folder picker
     participant IPC as Tauri commands
+    User->>Select: Focus/click workspace path field
+    Select-->>User: Show scrollable recent workspace suggestions
+    User->>Select: Select a suggestion or type a path
+    Select->>IPC: validate_hasm_folder_path(path)
+    IPC-->>Select: Valid or visible error
+    User->>Select: Open (enabled only for valid path)
+    Select->>Select: Navigate to loading-model with selected path
     User->>Select: Browse
     Select->>Dialog: Open single-folder dialog
     Dialog-->>Select: Workspace folder (.hasm included) or cancel

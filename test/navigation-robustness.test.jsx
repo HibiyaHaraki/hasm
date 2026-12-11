@@ -273,7 +273,10 @@ describe("bounded graph-ticket navigation robustness", () => {
     first.unmount();
     renderFlow("/select");
     await flush();
-    fireEvent.change(screen.getByLabelText("Previously opened workspaces"), { target: { value: path } });
+    const pathInput = screen.getByLabelText("Workspace folder");
+    fireEvent.click(pathInput);
+    fireEvent.click(screen.getByRole("option", { name: path }));
+    expect(pathInput).toHaveValue(path);
     expect(screen.getByRole("button", { name: "Open" })).toBeDisabled();
     await act(async () => vi.advanceTimersByTimeAsync(300));
     expect(bridge.invoke).toHaveBeenCalledWith("validate_hasm_folder_path", { path });

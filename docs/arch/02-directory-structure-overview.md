@@ -77,7 +77,8 @@ transaction; the picker redesign does not change IPC or database schemas.
 while preserving existing serialized time/offset suffixes.
 
 `src/components/FactTimeFields.jsx` composes those calendars with the draft-only
-Instant/Interval selector, shared by creation and ticket Details.
+Instant/Interval switch, shared by creation and ticket Details; its
+`FactTimeFields.css` owns the switch layout.
 `definitions/fact.rs` validates normalized interval bounds;
 `service.rs` migrates and round-trips the optional end timestamp without
 rewriting Markdown. Native layout and `hasm_visualizer/layoutCalculator.js`

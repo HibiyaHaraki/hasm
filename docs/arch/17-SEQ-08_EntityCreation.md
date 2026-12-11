@@ -5,7 +5,8 @@
 ### FACT timing selection
 
 FACT creation shares `FactTimeFields` with ticket Details (SEQ-04). The default
-is **Instant**: the end calendar is disabled, displays the start date, and
+is **Instant**, selected with the shared two-state switch: the end calendar is
+disabled, displays the start date, and
 the submitted `endTime` equals the complete `startTime`. **Interval** enables
 both calendars and blocks missing/equal/reversed dates before invocation.
 The existing `create_fact` request shape is unchanged; no mode flag is sent.

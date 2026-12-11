@@ -53,6 +53,7 @@
 
 - The frontend uses `react-bootstrap` (with `bootstrap/dist/css/bootstrap.min.css` imported once in `src/App.jsx`) for structural and interactive UI primitives: `Container`, `Row`/`Col`, `Card`, `Form`/`Form.Group`/`Form.Control`/`Form.Select`/`Form.Check`, `Button`, `Navbar`/`Nav`, `ProgressBar`, `Badge`, `InputGroup`. Prefer these over hand-rolled `<div>`/`<input>`/`<select>`/`<button>` markup for new UI.
 - Give every `Form.Group` a `controlId` so `Form.Label` stays programmatically associated with its control (required for accessible queries and screen readers).
+- When a field offers exactly two fixed, mutually exclusive choices, use an accessible labeled toggle switch rather than a dropdown (for example, FACT Instant/Interval).
 - When a page-root needs the "main" landmark role (tests and accessibility rely on it), render the top-level `Container` with `as="main"`.
 - CSS is co-located per component/page instead of large shared stylesheets: each `.jsx` file that needs bespoke, non-Bootstrap styling (theme-variable colors, the "paper" panel look, animations, etc.) imports its own same-named `.css` file next to it (e.g. `src/pages/LoadingModelPage.jsx` + `src/pages/LoadingModelPage.css`).
 - A small number of intentionally shared partials exist for style patterns reused by several pages/components in the same folder — keep these narrowly scoped and documented at the top of the file:
@@ -71,6 +72,7 @@
   - Avoid flashy animation, bright primary colors, generic flat UI, decorative blobs, purple-on-white defaults, nested cards, and oversized marketing layouts.
   - Use the `src/hasm_color_pattern` APIs. Define theme values as CSS Custom Properties at `:root`; all chrome, inputs, editor text, dialogs, assets, and `markdown-it` preview must use those variables immediately.
   - Do not use pure black or pure white as base surfaces. Preserve readable contrast across every pattern.
+  - Pair every text foreground with its actual rendered background: normal text must meet WCAG AA contrast (at least 4.5:1) in every palette. Explicitly theme native `<select>` options and custom suggestion menus with readable foregrounds and opaque surfaces; do not rely on browser defaults. Keep labels and state text readable in both active and inactive control states.
   - Never reuse a dark theme accent as foreground text on a dark surface. Derive contrast-safe readable accent and on-accent tokens for labels, links, active controls, warnings, and focus states; keep reading text at WCAG AA contrast where practical.
   - Keep the default editor/preview dual pane responsive. The main navigation is a hamburger-triggered off-canvas drawer containing file actions, themes, text scale, focus mode, assets, and diagnostics.
   - Provide Small, Medium, and Large text presets through `--base-font-size`, plus Split, Editor, and Preview focus modes. Keep controls stable and ensure text never overflows its parent on desktop or mobile.

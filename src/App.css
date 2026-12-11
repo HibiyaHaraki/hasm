@@ -34,6 +34,35 @@ p {
   border-color: var(--theme-border);
 }
 
+.form-select option {
+  color: var(--theme-input-text);
+  background-color: var(--theme-surface);
+}
+
+.form-control::placeholder {
+  color: var(--theme-input-text);
+  opacity: 1;
+}
+
+.form-check-input {
+  background-color: var(--theme-input-bg);
+  border-color: var(--theme-border);
+}
+
+.form-check-input:checked {
+  background-color: var(--theme-primary);
+  border-color: var(--theme-primary);
+}
+
+.form-check-input:focus {
+  border-color: var(--theme-primary);
+  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--theme-primary) 25%, transparent);
+}
+
+.form-check-label {
+  color: var(--theme-text);
+}
+
 .form-control:focus,
 .form-select:focus {
   color: var(--theme-input-text);

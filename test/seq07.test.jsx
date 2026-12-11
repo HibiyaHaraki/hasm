@@ -1,8 +1,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { Form } from "react-bootstrap";
 import GlobalNavbar from "../src/features/navigation/GlobalNavbar";
 import ProtectedRoute from "../src/features/navigation/ProtectedRoute";
+import FactTimeFields from "../src/components/FactTimeFields";
 import SelectModelPage from "../src/pages/SelectModelPage";
 import VisualizerPage from "../src/pages/VisualizerPage";
 import { ThemeProvider } from "../src/features/theme/ThemeContext";
@@ -19,6 +21,8 @@ import { resolve } from "node:path";
 const navbarCss = readFileSync(resolve("src", "features", "navigation", "GlobalNavbar.css"), "utf8");
 const bootstrapCss = readFileSync(resolve("node_modules", "bootstrap", "dist", "css", "bootstrap.min.css"), "utf8");
 const appCss = readFileSync(resolve("src", "App.css"), "utf8");
+const selectModelCss = readFileSync(resolve("src", "pages", "SelectModelPage.css"), "utf8");
+const factTimeFieldsCss = readFileSync(resolve("src", "components", "FactTimeFields.css"), "utf8");
 
 const api = vi.hoisted(() => ({
   switchWorkspaceCleanly: vi.fn(),
@@ -248,6 +252,84 @@ describe("SEQ-07 global navigation and status", () => {
       }
     } finally {
       styles.forEach((style) => style.remove());
+    }
+  });
+
+  it("TC-07-FORM-CONTRAST-001 keeps themed options readable and spaces the FACT switch in every palette", async () => {
+    const styles = [bootstrapCss, appCss, selectModelCss, factTimeFieldsCss].map(() => {
+      const style = document.createElement("style");
+      document.head.appendChild(style);
+      return style;
+    });
+    const recentPath = "C:\\Readable.hasm";
+    window.localStorage.setItem("hasm-recent-workspaces", JSON.stringify([recentPath]));
+    try {
+      render(
+        <MemoryRouter initialEntries={["/select"]}>
+          <ThemeProvider value={{ activePatternId: "classic", setActivePatternId: vi.fn() }}>
+            <Form.Select aria-label="Contrast test">
+              <option value="readable">Readable option</option>
+            </Form.Select>
+            <FactTimeFields
+              id="contrast-fact"
+              start="2026-01-01"
+              end=""
+              onChange={vi.fn()}
+            />
+            <SelectModelPage />
+          </ThemeProvider>
+        </MemoryRouter>,
+      );
+      const pathInput = screen.getByLabelText("Workspace folder");
+      fireEvent.click(pathInput);
+      const options = [
+        screen.getByRole("option", { name: "Readable option" }),
+        await screen.findByRole("option", { name: recentPath }),
+      ];
+      const suggestions = screen.getByRole("listbox", { name: "Previously opened workspaces" });
+      const timingSwitch = screen.getByRole("switch", { name: "Timing: Instant" });
+      const timingRow = timingSwitch.closest(".fact-time-mode-toggle");
+      const rgb = (color) => {
+        const values = color.match(/[\d.]+/g)?.map(Number);
+        expect(values?.length, `Unresolved CSS color: ${color}`).toBeGreaterThanOrEqual(3);
+        return values.slice(0, 3);
+      };
+      const luminance = (color) => {
+        const [r, g, b] = rgb(color).map((value) => {
+          const channel = value / 255;
+          return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const contrast = (foreground, background) => {
+        const values = [luminance(foreground), luminance(background)];
+        return (Math.max(...values) + 0.05) / (Math.min(...values) + 0.05);
+      };
+      for (const pattern of COLOR_PATTERNS) {
+        const variables = getThemeVariables(pattern.id);
+        styles.forEach((style, index) => {
+          const css = [bootstrapCss, appCss, selectModelCss, factTimeFieldsCss][index];
+          style.textContent = css.replace(/var\((--theme-[\w-]+)\)/g, (original, name) => variables[name] ?? original);
+        });
+        expect(getComputedStyle(suggestions).overflowY, `${pattern.id} suggestion scrolling`).toBe("auto");
+        expect(getComputedStyle(suggestions).maxHeight, `${pattern.id} suggestion height`).toBe("224px");
+        expect(getComputedStyle(timingRow).gap, `${pattern.id} switch label spacing`).toBe("12px");
+        expect(getComputedStyle(timingSwitch).width, `${pattern.id} switch width`).toBe("52px");
+        expect(getComputedStyle(timingSwitch).height, `${pattern.id} switch height`).toBe("28px");
+        expect(getComputedStyle(timingSwitch).marginLeft, `${pattern.id} switch margin`).toBe("0px");
+        for (const option of options) {
+          const style = getComputedStyle(option);
+          const alpha = style.backgroundColor.match(/[\d.]+/g)?.[3] ?? 1;
+          expect(alpha, `${pattern.id} option surface opacity`).toBe(1);
+          expect(
+            contrast(style.color, style.backgroundColor),
+            `${pattern.id} option foreground/background contrast`,
+          ).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    } finally {
+      styles.forEach((style) => style.remove());
+      window.localStorage.removeItem("hasm-recent-workspaces");
     }
   });
 
@@ -504,6 +586,7 @@ describe("SEQ-07 global navigation and status", () => {
       expect(variables["--theme-on-accent"]).not.toBe(variables["--theme-primary"]);
       expect(contrast(variables["--theme-on-accent"], variables["--theme-primary"])).toBeGreaterThanOrEqual(4.5);
       expect(contrast(variables["--theme-text"], variables["--theme-surface"])).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(variables["--theme-input-text"], variables["--theme-surface"])).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

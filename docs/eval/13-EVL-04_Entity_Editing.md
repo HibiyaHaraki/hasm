@@ -12,8 +12,8 @@ Automated React and IPC coverage runs through `npm run test:eval-04`. Automated 
 
 | Test ID | Trace Requirement ID | Test Type | Test name / evidence |
 | --- | --- | --- | --- |
-| `TC-04-INTERVAL-001` | `REQ-04-RULE-031` | Positive (Creation IPC) | `test/date-input-ipc.test.jsx`: default Instant disables end, mirrors start, and submits equal timestamps with no mode flag through the real JS invoke wrapper. |
-| `TC-04-INTERVAL-002` | `REQ-04-RULE-031` | Negative (Incomplete / Reversed / Equal) | `test/date-input-ipc.test.jsx`: Interval enables end; incomplete, reversed and equal dates show errors without creating an entity. |
+| `TC-04-INTERVAL-001` | `REQ-04-RULE-031` | Positive (Creation IPC) | `test/date-input-ipc.test.jsx`: the accessible Instant/Interval switch defaults to Instant, disables end, mirrors start, and submits equal timestamps with no mode flag through the real JS invoke wrapper. |
+| `TC-04-INTERVAL-002` | `REQ-04-RULE-031` | Negative (Incomplete / Reversed / Equal) | `test/date-input-ipc.test.jsx`: switching to Interval enables end; incomplete, reversed and equal dates show errors without creating an entity. |
 | `TC-04-INTERVAL-003` | `REQ-04-RULE-031` | Positive (Ticket IPC) | `test/date-input-ipc.test.jsx`: reopens Interval, switches to Instant, disables end, preserves timestamp suffix and sends equal values through `save_fact_detail`. |
 | `TC-04-INTERVAL-004` | `REQ-04-RULE-031` | Positive (Native Round Trip) | `fact_interval_round_trip_through_registered_invokes` in `src-tauri/tests/model_initialization_ipc.rs`: registered create/load/detail/save/layout commands, SQLite end persistence, equal-bound update and unchanged Markdown bytes. |
 | `TC-04-INTERVAL-005` | `REQ-04-RULE-031` | Negative (Legacy / Invalid Native Input) | `fact_interval_legacy_and_invalid_bounds_through_registered_invokes` in `src-tauri/tests/model_initialization_ipc.rs`: migrate an old table, deserialize a missing end, normalize Instant saves, reject invalid/reversed/incomplete bounds and leave storage unchanged. |
