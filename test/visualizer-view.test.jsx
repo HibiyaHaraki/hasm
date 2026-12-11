@@ -163,7 +163,8 @@ it("TC-03-VIEW-PREVIEW-001 real visualizer badge shows the common card without m
   const badge = await screen.findByRole("link", { name: "Life" });
   fireEvent.pointerOver(badge);
   const card = await screen.findByRole("tooltip");
-  expect(card).toHaveTextContent(`EXPERIENCE/${experienceId}`);
+  expect(card).toHaveTextContent(experienceId);
+  expect(within(card).getByRole("img", { name: "EXPERIENCE" })).toBeVisible();
   expect(card).toHaveTextContent("A life timeline.");
   expect(card).toHaveTextContent("Ada");
   expect(bridge.invoke).toHaveBeenCalledWith("load_entity_detail", {

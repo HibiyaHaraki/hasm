@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button, Form, Modal } from "react-bootstrap";
 import { relatedLinkIds } from "./EntityReferences";
 import "./EntityDeleteDialog.css";
+import { EntityTypeMessage } from "../../components/EntityTypeMessage";
 
 // [REQ-04-RULE-028] Explicit deletion confirmation with per-related-LINK delete/retain choices.
 // [REQ-04-RULE-029] Collects replacement EXPERIENCE and child reparenting before deletion.
@@ -25,7 +26,7 @@ export function EntityDeleteDialog({ entityType, entityId, ticket, model, refere
     <Modal show onHide={busy ? undefined : onCancel} backdrop={busy ? "static" : true} keyboard={!busy}
       centered scrollable className="entity-delete-dialog" aria-labelledby="entity-delete-title">
       <Modal.Header>
-        <Modal.Title id="entity-delete-title">{t("Delete {type}?", { type: entityType })}</Modal.Title>
+        <Modal.Title id="entity-delete-title"><EntityTypeMessage template="Delete {type}?" type={entityType} t={t} /></Modal.Title>
       </Modal.Header>
       <Modal.Body>
         <p>{t("Are you sure you want to delete {name}?", { name: ticket.name })}</p>
@@ -65,7 +66,7 @@ export function EntityDeleteDialog({ entityType, entityId, ticket, model, refere
         ) : null}
         {links.length ? (
           <section aria-labelledby="delete-links-heading">
-            <h2 id="delete-links-heading">{t("Related LINK entities")}</h2>
+            <h2 id="delete-links-heading"><EntityTypeMessage type="LINK" template="Related {type} entities" t={t} /></h2>
             <p>{t("Select LINKs to delete. Unselected LINKs are kept with their remaining endpoints.")}</p>
             {links.map((id) => {
               const link = referenceIndex.entities.get(id)?.entity;

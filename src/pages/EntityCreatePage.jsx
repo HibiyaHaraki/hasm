@@ -177,9 +177,12 @@ function EntityCreatePage() {
               key={type}
               variant={entityType === type ? undefined : "outline-secondary"}
               className={entityType === type ? "btn-hasm-primary" : "btn-hasm-outline"}
+              aria-label={type}
+              aria-pressed={entityType === type}
+              title={type}
               onClick={() => setEntityType(type)}
             >
-              <EntityIcon type={type} decorative />{type}
+              <EntityIcon type={type} decorative />
             </Button>
           ))}
         </div>
@@ -201,8 +204,9 @@ function EntityCreatePage() {
             <Button variant="outline-secondary" className="btn-hasm-outline" onClick={() => navigate("/visualizer", { state: location.state })}>
               Cancel
             </Button>
-            <Button type="submit" className="btn-hasm-primary" disabled={submitting}>
-              {submitting ? "Creating..." : `Create ${entityType}`}
+            <Button type="submit" className="btn-hasm-primary" disabled={submitting}
+              aria-label={submitting ? "Creating..." : `Create ${entityType}`}>
+              {submitting ? "Creating..." : <>Create <EntityIcon type={entityType} decorative /></>}
             </Button>
           </div>
 

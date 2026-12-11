@@ -16,7 +16,7 @@ logger modules; sample graphs use the existing JavaScript layout without Tauri.
 Hover tooltips and the
 standalone inspector replace bracketed entity types with labeled icons; unknown
 types remain visible as text. The host creation selector reuses the same marks
-decoratively alongside its existing accessible text labels. Graph geometry,
+without visible type names and retains accessible button names. Graph geometry,
 selection, IPC and serialized entities do not change.
 
 ### Instant and Interval FACTs (REQ-03-RULE-022)

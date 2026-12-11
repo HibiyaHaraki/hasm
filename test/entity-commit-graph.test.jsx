@@ -158,7 +158,10 @@ describe("Entity graph GUI and real IPC wrapper", () => {
       const expectedTime = new Intl.DateTimeFormat("en-US", {
         year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
       }).format(new Date("2026-01-04T15:23:00Z"));
-      expect([...table.querySelectorAll("thead th")].map((cell) => cell.textContent)).toEqual(["FACT titles", "Occurred at"]);
+      const headings = table.querySelectorAll("thead th");
+      expect(within(headings[0]).getByText("FACT titles")).toHaveClass("visually-hidden");
+      expect(headings[0].querySelector(".HasmEntityIcon_FACT")).toBeVisible();
+      expect(headings[1]).toHaveTextContent("Occurred at");
       expect(rowFor("after").cells).toHaveLength(2);
       expect(rowFor("after").cells[1]).toHaveClass("ticket-graph-occurrence");
       expect(rowFor("after").querySelector(".ticket-graph-occurrence")).toHaveTextContent(expectedTime);
@@ -308,7 +311,7 @@ describe("Entity graph GUI and real IPC wrapper", () => {
         markers.forEach((marker) => expect(marker).toHaveAttribute(attribute, highlight));
       };
       assertEmphasis();
-      expect(region.querySelector(".ticket-graph-current strong")).toHaveTextContent(`${type}:`);
+      expect(within(region.querySelector(".ticket-graph-current strong")).getByRole("img", { name: type })).toBeVisible();
       expect(region.querySelector('a[aria-current="page"]')).toHaveAttribute("href", `/entity-detail/${type}/${id}`);
       const hoverTarget = region.querySelector("circle");
       fireEvent.pointerEnter(hoverTarget);
@@ -323,7 +326,8 @@ describe("Entity graph GUI and real IPC wrapper", () => {
       fireEvent.click(screen.getByRole("button", { name: "概要を編集" }));
       assertEmphasis();
       expect(region.querySelector('a[aria-current="page"]')).toBeNull();
-      expect(region.querySelector(".ticket-graph-entities .ticket-graph-current")).toHaveTextContent(`${type}:`);
+      fireEvent.click(within(region).getByText("グラフのエンティティ"));
+      expect(within(region.querySelector(".ticket-graph-entities .ticket-graph-current")).getByRole("img", { name: type })).toBeVisible();
     },
   );
   it("TC-04-GRAPH-EMPHASIS-002 never invents PERSON nodes or emphasizes unaddressed FACT markers", async () => {
@@ -342,7 +346,7 @@ describe("Entity graph GUI and real IPC wrapper", () => {
     fireEvent.pointerEnter(region.querySelector("circle"));
     fireEvent.pointerLeave(region.querySelector("circle"));
     expect(bridge.invoke.mock.calls.filter(([command]) => command === "compute_visualizer_layout")).toHaveLength(layoutCalls);
-    expect(region.querySelector(".ticket-graph-current strong")).toHaveTextContent("PERSON:");
+    expect(within(region.querySelector(".ticket-graph-current strong")).getByRole("img", { name: "PERSON" })).toBeVisible();
     expect(region.querySelector('a[aria-current="page"]')).toHaveAttribute("href", "/entity-detail/PERSON/p");
   });
   it.each([["FACT", "focus"], ["EXPERIENCE", "child"], ["LINK", "incoming"], ["PERSON", "p"]])(
@@ -425,7 +429,7 @@ describe("Entity graph GUI and real IPC wrapper", () => {
     const region = await screen.findByRole("region", { name: "Extended commit graph" });
     await waitFor(() => expect(region.querySelector(selector)).not.toBeNull());
     fireEvent.pointerEnter(region.querySelector(selector));
-    expect(within(region).getByRole("status")).toHaveTextContent(type);
+    expect(within(within(region).getByRole("status")).getByRole("img", { name: type })).toBeVisible();
     fireEvent.pointerLeave(region.querySelector(selector));
     fireEvent.click(region.querySelector(selector));
     await waitFor(() => expect(bridge.invoke).toHaveBeenCalledWith("load_entity_detail", {

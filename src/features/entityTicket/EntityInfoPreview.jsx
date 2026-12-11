@@ -5,6 +5,7 @@ import { loadEntityDetail, withTimeout } from "../hasm/api";
 import { createLogger } from "../../hasm_logger/src/react/logger.js";
 import { createEntityReferenceIndex, entityReferenceTitle, experienceOwnerIds } from "./EntityReferences";
 import "./EntityInfoPreview.css";
+import { EntityIcon } from "../../hasm_visualizer/EntityIcon.jsx";
 
 const logger = createLogger("entity-info-preview");
 const PREVIEW_EVENT = "hasm-entity-preview";
@@ -94,7 +95,7 @@ function EntityInfoCard({ preview, index, cardId }) {
     <Card id={cardId} role="tooltip" className="entity-info-preview"
       style={{ left: preview.position.left, top: preview.position.top, width: preview.position.width, pointerEvents: "none" }}>
       <Card.Body>
-        <p className="entity-info-identity">{type}/{id}</p>
+        <p className="entity-info-identity"><EntityIcon type={type} /> {id}</p>
         <Card.Title as="h2">{title}</Card.Title>
         {entity ? <dl>{fields.map(([label, key]) => (
           <div key={key}><dt>{label}</dt><dd>{valueFor(key)}</dd></div>

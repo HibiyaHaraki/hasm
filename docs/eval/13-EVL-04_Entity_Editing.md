@@ -8,6 +8,16 @@ Automated React and IPC coverage runs through `npm run test:eval-04`. Automated 
 
 ## Automated Test Inventory
 
+### Entity type icons
+
+| Test ID | Trace Requirement ID | Test Type | Test name / evidence |
+| --- | --- | --- | --- |
+| `TC-04-REACT-REF-009` | `REQ-04-RULE-032` | Positive (Ticket identity) | `test/seq04.test.jsx`: each ticket presents an accessible type logo and UUID without a visible type word. |
+| `TC-04-ICON-001` | `REQ-04-RULE-032` | Positive (Localized actions) | `test/seq04.test.jsx`: conversion and deletion retain accessible English/Japanese names and deletion confirmation. |
+| `TC-04-REACT-REF-010` | `REQ-04-RULE-032` | Negative (Unknown reference) | `test/seq04.test.jsx`: unresolved endpoints keep their explicit unavailable label while resolved types show logos. |
+| `TC-04-PREVIEW-001` | `REQ-04-RULE-032` | Positive (Preview and IPC) | `test/entity-info-preview.test.jsx`: all four preview types show accessible logos and UUIDs through the real frontend IPC wrapper. |
+| `TC-04-GRAPH-EMPHASIS-001` | `REQ-04-RULE-032` | Positive (Graph) | `test/entity-commit-graph.test.jsx`: graph identity logos remain available when navigation is disabled. |
+
 ### Instant / Interval FACT timing
 
 | Test ID | Trace Requirement ID | Test Type | Test name / evidence |

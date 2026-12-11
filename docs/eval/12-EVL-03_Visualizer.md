@@ -14,7 +14,7 @@ Automated React and IPC coverage for this specification runs through `npm run te
 | --- | --- | --- | --- |
 | `TC-03-ICON-001` | `REQ-03-RULE-023` | Positive (Visualizer) | `test/visualizer-view.test.jsx`: all four accessible marks replace bracketed labels in 3D hover and the standalone inspector. |
 | `TC-03-ICON-002` | `REQ-03-RULE-023` | Negative (Unknown Type) | `test/visualizer-view.test.jsx`: unknown types remain visible text rather than a misleading icon. |
-| `TC-08-ICON-001` | `REQ-03-RULE-023` | Positive (Host) | `test/seq08.test.jsx`: creation controls use the shared decorative marks and retain accessible names and switching. |
+| `TC-08-ICON-001` | `REQ-03-RULE-023` | Positive (Host) | `test/seq08.test.jsx`: creation controls use icon-only type labels and retain accessible names and switching. |
 | `TC-03-ICON-003` | `REQ-03-RULE-023` | Positive (Independent Host Build) | `test/entity-icons.test.js`: a temporary host containing only the visualizer, its nested logo assets and sibling dependencies builds the real component and all four icons. |
 | `TC-03-ICON-004` | `REQ-03-RULE-023` | Positive (Independent Graph) | `test/visualizer-view.test.jsx`: the standalone sample renders an interactive 2D graph using the JavaScript layout without Tauri. |
 

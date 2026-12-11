@@ -64,13 +64,16 @@ afterEach(() => {
 });
 
 describe("SEQ-08 entity creation navigation and forms", () => {
-  it("TC-08-ICON-001 shows the shared decorative icons without changing entity button names", () => {
+  it("TC-08-ICON-001 shows icon-only entity controls without changing accessible button names", () => {
     render(<MemoryRouter initialEntries={[{ state: { model, path: "fixture.hasm" } }]}><EntityCreatePage /></MemoryRouter>);
     for (const type of ["PERSON", "EXPERIENCE", "FACT", "LINK"]) {
       const button = screen.getByRole("button", { name: type, exact: true });
       expect(button.querySelector(`.HasmEntityIcon_${type}`)).toHaveAttribute("aria-hidden", "true");
+      expect(button).not.toHaveTextContent(type);
       fireEvent.click(button);
-      expect(screen.getByRole("button", { name: `Create ${type}` })).toBeInTheDocument();
+      const create = screen.getByRole("button", { name: `Create ${type}` });
+      expect(create).not.toHaveTextContent(type);
+      expect(create.querySelector(`.HasmEntityIcon_${type}`)).toBeVisible();
     }
   });
 
@@ -86,7 +89,11 @@ describe("SEQ-08 entity creation navigation and forms", () => {
     const target = choices("Target");
     expect(within(origin).getAllByRole("option")).toHaveLength(2);
     expect(within(target).getAllByRole("option")).toHaveLength(4);
+    const personOption = within(origin).getByRole("option", { name: `PERSON John (${model.people[0].personId})` });
+    expect(within(personOption).getByRole("img", { name: "PERSON" })).toBeVisible();
+    expect(personOption).not.toHaveTextContent("PERSON");
     choose("Origin", model.people[0].personId);
+    expect(within(screen.getByLabelText("Origin")).getByRole("img", { name: "PERSON" })).toBeVisible();
     fireEvent.change(screen.getByLabelText("Search target entities"), { target: { value: "FACT" } });
     expect(within(choices("Target")).getAllByRole("option")).toHaveLength(2);
     choose("Target", model.facts[0].factId);

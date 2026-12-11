@@ -10,6 +10,16 @@ This document provides the complete detailed architectural specification for loa
 
 ## 1. Data Contracts & Time Constraints
 
+### Entity type icons
+
+The host reuses the visualizer's `EntityIcon` backed by the logo submodule.
+Ticket headers and previews show a labeled type icon next to the UUID. Resolved
+references, endpoint groups, graph captions and hover labels use icons while
+unknown references retain explicit unavailable text. Creation selectors and
+localized conversion/deletion controls keep accessible names without showing
+standalone type words. Icons inherit the text color of their actual surface.
+Relationship ordering, navigation guards, IPC and stored data are unchanged.
+
 ### Instant / Interval FACT editing
 
 `FactTimeFields` is shared with SEQ-08. The draft-only mode defaults to Instant

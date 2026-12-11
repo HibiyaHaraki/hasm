@@ -3,6 +3,7 @@ import { Button, Form, Modal } from "react-bootstrap";
 import ExperienceSelect from "../entityCreation/components/ExperienceSelect";
 import DateInput from "../../components/DateInput";
 import "./EntityConvertDialog.css";
+import { EntityTypeMessage } from "../../components/EntityTypeMessage";
 
 const NIL_UUID = "00000000-0000-0000-0000-000000000000";
 
@@ -25,7 +26,7 @@ export function EntityConvertDialog({ entityType, entityId, ticket, model, busy,
     <Modal show onHide={busy ? undefined : onCancel} backdrop={busy ? "static" : true} keyboard={!busy}
       centered scrollable className="entity-convert-dialog" aria-labelledby="entity-convert-title">
       <Modal.Header>
-        <Modal.Title id="entity-convert-title">{t("Convert to {type}", { type: targetType })}</Modal.Title>
+        <Modal.Title id="entity-convert-title"><EntityTypeMessage template="Convert to {type}" type={targetType} t={t} /></Modal.Title>
       </Modal.Header>
       <Modal.Body>
         <p>{ticket.name}</p>

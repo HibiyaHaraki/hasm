@@ -15,6 +15,8 @@ import { EntityDeleteDialog } from "../features/entityTicket/EntityDeleteDialog"
 import { EntityConvertDialog } from "../features/entityTicket/EntityConvertDialog";
 import { formatOccurrence } from "../features/entityTicket/formatOccurrence";
 import { factTimeMode, isFactIntervalValid } from "../components/FactTimeFields";
+import { EntityIcon } from "../hasm_visualizer/EntityIcon.jsx";
+import { EntityTypeMessage } from "../components/EntityTypeMessage";
 
 const logger = createLogger("entity-detail");
 
@@ -319,8 +321,8 @@ function EntityDetailPage() {
       const renderReference = ({ id, type, title }) => type && !navigationDisabled ? (
         <Link className="badge ticket-entity-badge ticket-entity-reference" style={referenceBadgeStyles?.get(`${type}:${id}`)}
           to={`/entity-detail/${type}/${id}`} state={workspaceState}
-          aria-label={t("Open {type}: {title}", { type, title })}>{title}</Link>
-      ) : <span aria-disabled={type ? "true" : undefined}>{title}</span>;
+          aria-label={t("Open {type}: {title}", { type, title })}><EntityIcon type={type} decorative />{title}</Link>
+      ) : <span aria-disabled={type ? "true" : undefined}>{type ? <EntityIcon type={type} /> : null}{title}</span>;
       if (field.key === "relatedIds") {
         const groups = new Map();
         references.forEach((reference) => {
@@ -332,7 +334,7 @@ function EntityDetailPage() {
           <ul className="ticket-detail-references">
             {[...groups].map(([type, endpoints]) => (
               <li key={type || "unavailable"}>
-                {type || t("Unavailable {type}", { type: t("entity") })}
+                {type ? <EntityIcon type={type} /> : t("Unavailable {type}", { type: t("entity") })}
                 <ul className="ticket-detail-references">
                   {endpoints.map((reference) => <li key={reference.id}>{renderReference(reference)}</li>)}
                 </ul>
@@ -353,8 +355,8 @@ function EntityDetailPage() {
         {type && !navigationDisabled ? (
           <Link className="badge ticket-entity-badge ticket-entity-reference" style={referenceBadgeStyles?.get(`${type}:${id}`)}
             to={`/entity-detail/${type}/${id}`} state={workspaceState}
-            aria-label={t("Open {type}: {title}", { type, title })}>{title}</Link>
-        ) : <span aria-disabled={type ? "true" : undefined}>{title}</span>}
+            aria-label={t("Open {type}: {title}", { type, title })}><EntityIcon type={type} decorative />{title}</Link>
+        ) : <span aria-disabled={type ? "true" : undefined}>{type ? <EntityIcon type={type} /> : null}{title}</span>}
       </span>
     ));
   };
@@ -369,14 +371,14 @@ function EntityDetailPage() {
               disabled={Boolean(editing) || saving || refreshing || deleting || converting || showDelete || showConvert
                 || workspaceState?.isReadOnly || workspaceState?.isVerified === false || !referenceIndex.available}
               onClick={() => { setConvertError(""); setShowConvert(true); }}>
-              {t("Convert to {type}", { type: entityType === "FACT" ? "EXPERIENCE" : "FACT" })}
+              <EntityTypeMessage template="Convert to {type}" type={entityType === "FACT" ? "EXPERIENCE" : "FACT"} t={t} />
             </Button>
           ) : null}
           {entityType !== "PERSON" ? (
             <Button className="btn-hasm-outline" variant="outline-secondary"
               disabled={Boolean(editing) || saving || refreshing || deleting || converting || showConvert || workspaceState?.isReadOnly || workspaceState?.isVerified === false || !referenceIndex.available}
               onClick={() => { setDeleteError(""); setShowDelete(true); }}>
-              {t("Delete {type}", { type: entityType })}
+              <EntityTypeMessage template="Delete {type}" type={entityType} t={t} />
             </Button>
           ) : null}
           <Form.Group controlId="ticket-language" className="ticket-preference">
@@ -401,7 +403,7 @@ function EntityDetailPage() {
             </Form.Select>
           </Form.Group>
         </div>
-        <p className="ticket-entity-identity">{entityType}/{entityId}</p>
+        <p className="ticket-entity-identity"><EntityIcon type={entityType} /> {entityId}</p>
         {editing === "summary" ? (
           <TicketForm field="summary" entityType={entityType} value={form} onChange={setForm} onSave={save} onCancel={cancelEdit} saving={saving || refreshing} t={t} />
         ) : (
@@ -442,7 +444,7 @@ function EntityDetailPage() {
           </section>
           {entityType !== "LINK" ? (
             <section className="ticket-section" aria-labelledby="ticket-relationships-heading">
-              <h2 id="ticket-relationships-heading">{t("Related LINK entities")}</h2>
+              <h2 id="ticket-relationships-heading"><EntityTypeMessage type="LINK" template="Related {type} entities" t={t} /></h2>
               {!referenceIndex.available ? <p>{t("Workspace relationship information is unavailable.")}</p> : null}
               {workspaceState?.isVerified === false && relationshipIds.length ? <p>{t("Return to Visualizer to re-verify before opening related entities.")}</p> : null}
               {relationshipIds.length ? (
@@ -462,7 +464,7 @@ function EntityDetailPage() {
                             <span style={referenceBadgeStyles?.get(`LINK:${id}`)}
                               className={rowNavigationDisabled
                               ? "ticket-relationship-title"
-                              : "badge ticket-entity-badge ticket-relationship-title"}>{title}</span>
+                              : "badge ticket-entity-badge ticket-relationship-title"}><EntityIcon type="LINK" decorative />{title}</span>
                           </Button>
                         ) : <p>{t("Referenced LINK information is unavailable.")}</p>}
                         {relationship ? (

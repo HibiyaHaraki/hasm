@@ -67,7 +67,22 @@ describe("SEQ-04 entity ticket", () => {
   it.each(["PERSON", "EXPERIENCE", "FACT", "LINK"])("TC-04-REACT-REF-009 displays the %s identity and UUID in the header", async (type) => {
     api.loadEntityDetail.mockResolvedValue(detail);
     renderTicket(type);
-    expect(await screen.findByText(`${type}/id-1`)).toBeInTheDocument();
+    const identity = (await screen.findByText("id-1")).closest(".ticket-entity-identity");
+    expect(within(identity).getByRole("img", { name: type })).toBeVisible();
+    expect(identity).not.toHaveTextContent(type);
+  });
+  it("TC-04-ICON-001 keeps localized conversion and deletion actions accessible with icon labels", async () => {
+    api.loadEntityDetail.mockResolvedValue(detail);
+    renderTicket("FACT", { path: "C:/demo", model: referenceModel, isVerified: true });
+    const convert = await screen.findByRole("button", { name: "Convert to EXPERIENCE" });
+    expect(convert.querySelector(".HasmEntityIcon_EXPERIENCE")).toBeVisible();
+    expect(convert.querySelector('[aria-hidden="true"]')).not.toHaveTextContent("EXPERIENCE");
+    fireEvent.change(screen.getByLabelText("Language"), { target: { value: "ja" } });
+    expect(screen.getByRole("button", { name: "EXPERIENCEに変換" }).querySelector(".HasmEntityIcon_EXPERIENCE")).toBeVisible();
+    const remove = screen.getByRole("button", { name: "FACTを削除" });
+    expect(remove.querySelector(".HasmEntityIcon_FACT")).toBeVisible();
+    fireEvent.click(remove);
+    expect(screen.getByRole("dialog", { name: "FACTを削除しますか？" })).toBeVisible();
   });
   it("TC-04-REACT-DISPLAY-004 presents Markdown and entity information together in the responsive ticket layout", async () => {
     api.loadEntityDetail.mockResolvedValue(detail);
@@ -293,7 +308,8 @@ describe("SEQ-04 entity ticket", () => {
     expect(bullets.children).toHaveLength(types.length);
     types.forEach((type, index) => {
       const item = bullets.children[index];
-      expect(item.firstChild.textContent).toBe(type || "Unavailable entity");
+      if (type) expect(within(item).getAllByRole("img", { name: type })[0]).toBeVisible();
+      else expect(item).toHaveTextContent("Unavailable entity");
       const nested = within(item).getByRole("list");
       const groupedEndpoints = endpoints.map(([endpointType, title], endpointIndex) => ({
         type: endpointType, title, id: relatedIds[endpointIndex],
