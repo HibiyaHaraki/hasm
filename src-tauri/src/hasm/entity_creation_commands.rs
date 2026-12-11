@@ -417,6 +417,7 @@ fn create_person_with_id(
                     fact_id,
                     fact_name: fact_name.clone(),
                     occurred_at: date.to_string(),
+                    end_time: date.to_string(),
                     fact_description_path: Fact::default_markdown_path(&fact_id),
                     experience_ids: vec![root_experience_id],
                     person_ids: vec![person_id],
@@ -428,7 +429,7 @@ fn create_person_with_id(
                         date,
                         &[
                             ("Start time", date.to_string()),
-                            ("End time", "Not set".to_string()),
+                            ("End time", date.to_string()),
                             (
                                 "Belonging EXPERIENCES",
                                 format!("EXPERIENCE: {root_experience_id}"),
@@ -508,6 +509,7 @@ fn create_fact_with_id(
         fact_id,
         fact_name: payload.fact_name.clone(),
         occurred_at,
+        end_time: payload.end_time.clone().or(payload.start_time.clone()).unwrap_or_default(),
         fact_description_path: Fact::default_markdown_path(&fact_id),
         experience_ids: payload.experience_ids.clone(),
         person_ids: Vec::new(),
@@ -528,7 +530,7 @@ fn create_fact_with_id(
                 ),
                 (
                     "End time",
-                    payload.end_time.as_deref().unwrap_or("Not set").to_string(),
+                    payload.end_time.as_deref().or(payload.start_time.as_deref()).unwrap_or("Not set").to_string(),
                 ),
                 (
                     "Belonging EXPERIENCES",
@@ -545,6 +547,7 @@ fn create_fact_with_id(
         payload.end_time.as_deref(),
         payload.security_level,
     )?;
+    fact.verify_interval()?;
 
     let mut connection = open_workspace_connection(root)?;
     let transaction = connection
@@ -662,8 +665,8 @@ fn insert_fact(transaction: &Transaction<'_>, fact: &Fact) -> Result<(), String>
     crate::hasm::definitions::validate_external_links(&fact.link)?;
     transaction
         .execute(
-            "INSERT INTO fact (fact_id, fact_name, occurred_at, fact_description_path, experience_ids, person_ids, link_ids, link)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, '[]', ?7)",
+            "INSERT INTO fact (fact_id, fact_name, occurred_at, fact_description_path, experience_ids, person_ids, link_ids, link, end_time)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, '[]', ?7, ?8)",
             params![
                 fact.fact_id.to_string(),
                 fact.fact_name,
@@ -672,6 +675,7 @@ fn insert_fact(transaction: &Transaction<'_>, fact: &Fact) -> Result<(), String>
                 serde_json::to_string(&fact.experience_ids).map_err(|error| error.to_string())?,
                 serde_json::to_string(&fact.person_ids).map_err(|error| error.to_string())?,
                 serde_json::to_string(&fact.link).map_err(|error| error.to_string())?,
+                fact.end_time,
             ],
         )
         .map_err(|error| format!("ERR_ENTITY_CREATE_FAILED: {error}"))?;
@@ -945,6 +949,7 @@ mod tests {
             fact_id: Uuid::new_v4(),
             fact_name: "Launch".to_string(),
             occurred_at: "2026-01-01".to_string(),
+            end_time: String::new(),
             fact_description_path: String::new(),
             experience_ids: Vec::new(),
             person_ids: Vec::new(),

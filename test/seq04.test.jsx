@@ -135,10 +135,10 @@ describe("SEQ-04 entity ticket", () => {
     const expected = options ? new Intl.DateTimeFormat("ja-JP", options).format(new Date(occurredAt)) : occurredAt;
     expect(within(screen.getByRole("region", { name: "詳細" })).getByText(expected)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "詳細を編集" }));
-    expect(screen.getByLabelText("発生日時")).toHaveValue(options ? occurredAt.slice(0, 10) : "");
-    fireEvent.change(screen.getByLabelText("発生日時"), { target: { value: "2026-11-01" } });
+    expect(screen.getByLabelText("開始日")).toHaveValue(options ? occurredAt.slice(0, 10) : "");
+    fireEvent.change(screen.getByLabelText("開始日"), { target: { value: "2026-11-01" } });
     fireEvent.change(screen.getByLabelText("言語"), { target: { value: "en" } });
-    expect(screen.getByLabelText("Occurred at")).toHaveValue("2026-11-01");
+    expect(screen.getByLabelText("Start date")).toHaveValue("2026-11-01");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(api.saveEntityDetail).not.toHaveBeenCalled();
   });
@@ -234,7 +234,7 @@ describe("SEQ-04 entity ticket", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Edit details" }));
     expect(screen.getByRole("form", { name: "Edit details" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
-    const input = screen.getByLabelText({ PERSON: "Birthday", EXPERIENCE: "Owner person", FACT: "Occurred at", LINK: "Relationship type" }[type]);
+    const input = screen.getByLabelText({ PERSON: "Birthday", EXPERIENCE: "Owner person", FACT: "Start date", LINK: "Relationship type" }[type]);
     expect(input).toHaveFocus();
     fireEvent.change(input, { target: { value: input.type === "date" ? "2024-02-29" : "Discard this" } });
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -432,7 +432,7 @@ describe("SEQ-04 entity ticket", () => {
   it.each([
     ["PERSON", { personName: "Original", birthday: "", die: "", linkIds: [] }, "Birthday", "1815-12-10", { birthday: "1815-12-10", die: "", linkIds: [] }],
     ["EXPERIENCE", { experienceName: "Original", personId: "11111111-1111-1111-1111-111111111111", parentExperienceIds: [], linkIds: [] }, "Owner person", "22222222-2222-2222-2222-222222222222", { personId: "22222222-2222-2222-2222-222222222222", parentExperienceIds: [], linkIds: [] }],
-    ["FACT", { factName: "Original", occurredAt: "", experienceIds: [], personIds: [], linkIds: [] }, "Occurred at", "2026-10-29", { occurredAt: "2026-10-29", experienceIds: [], personIds: [], linkIds: [] }],
+    ["FACT", { factName: "Original", occurredAt: "", experienceIds: [], personIds: [], linkIds: [] }, "Start date", "2026-10-29", { occurredAt: "2026-10-29", endTime: "2026-10-29", experienceIds: [], personIds: [], linkIds: [] }],
     ["LINK", { linkName: "Original", linkType: "references", relatedIds: [] }, "Relationship type", "supports", { linkType: "supports", relatedIds: [] }],
   ])("TC-04-REACT-INLINE-003 edits typed %s details without changing summary, Markdown or external links", async (type, metadata, label, value, patch) => {
     const stored = { ...metadata, link: ["https://example.org"], markdown: "# Unchanged", markdownPath: "entity/main.md" };

@@ -309,21 +309,18 @@ describe("SEQ-08 entity creation navigation and forms", () => {
     expect(screen.queryByTestId("location")).not.toBeInTheDocument();
   });
 
-  it("TC-08-REACT-009 surfaces backend TimeInversion from calendar-only FACT dates", async () => {
-    // [REQ-08-022] Calendar-only FACT date fields keep the existing IPC payload, and
-    // an inverted range fails with a visible backend error and no model reload.
-    api.createFact.mockRejectedValue(new Error("EntityValidationError::TimeInversion"));
+  it("TC-08-REACT-009 rejects inverted Interval calendar dates before creation", async () => {
     render(<MemoryRouter initialEntries={[{ state: { model, path: "C:/fixture.hasm" } }]}><EntityCreatePage /></MemoryRouter>);
     fireEvent.click(screen.getByRole("button", { name: "FACT" }));
+    fireEvent.change(screen.getByLabelText("Timing"), { target: { value: "interval" } });
     expect(screen.getByLabelText("Start date")).toHaveAttribute("type", "date");
     expect(screen.getByLabelText("End date")).toHaveAttribute("type", "date");
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Backdated" } });
     fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2026-08-12" } });
     fireEvent.change(screen.getByLabelText("End date"), { target: { value: "2020-01-01" } });
     fireEvent.click(screen.getByRole("button", { name: "Create FACT" }));
-    await vi.waitFor(() => expect(api.createFact).toHaveBeenCalledWith("C:/fixture.hasm",
-      expect.objectContaining({ startTime: "2026-08-12", endTime: "2020-01-01" })));
-    expect(await screen.findByRole("alert")).toHaveTextContent("TimeInversion");
+    expect(await screen.findByRole("alert")).toHaveTextContent("An interval requires an end date after its start date.");
+    expect(api.createFact).not.toHaveBeenCalled();
     expect(api.loadHasmModelDb).not.toHaveBeenCalled();
   });
 

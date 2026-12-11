@@ -22,6 +22,8 @@ impl NewModelFixture {
                 model_commands::load_hasm_model_db,
                 model_commands::verify_hasm_storage,
                 entity_editor_commands::load_entity_detail,
+                hasm_lib::hasm::commands::save_fact_detail,
+                visualizer_commands::compute_visualizer_layout,
             ])
             .build(tauri::test::mock_context(tauri::test::noop_assets()))
             .unwrap();
@@ -60,6 +62,107 @@ impl NewModelFixture {
     fn load(&self) -> Value {
         self.invoke("load_hasm_model_db", json!({ "path": self.root }))
     }
+}
+
+// TC-04-INTERVAL-004 / TC-03-INTERVAL-003: actual registered creation, load, save and layout.
+#[test]
+fn fact_interval_round_trip_through_registered_invokes() {
+    let fixture = NewModelFixture::create();
+    let initial = fixture.load();
+    let experience = &initial["experiences"][0]["experienceId"];
+    let instant_id = &initial["facts"][0]["factId"];
+    let created = fixture.invoke("create_fact", json!({
+        "path": fixture.root, "payload": {
+            "factName": "Interval", "factDescription": "", "securityLevel": 1,
+            "startTime": "2026-01-01", "endTime": "2026-02-01", "experienceIds": [experience]
+        }
+    }));
+    let id = &created["entityId"];
+    fixture.invoke("create_link", json!({
+        "path": fixture.root, "payload": {
+            "linkType": "references", "linkDescription": "", "securityLevel": 1,
+            "originEntityType": "FACT", "originEntityId": instant_id,
+            "targetEntityType": "FACT", "targetEntityId": id
+        }
+    }));
+    let loaded = fixture.load();
+    let fact = loaded["facts"].as_array().unwrap().iter().find(|fact| fact["factId"] == *id).unwrap();
+    assert_eq!(fact["occurredAt"], "2026-01-01");
+    assert_eq!(fact["endTime"], "2026-02-01");
+    for mode in ["SequentialIndex", "Linear", "Logarithmic"] {
+        let layout = fixture.invoke("compute_visualizer_layout", json!({
+            "model": loaded, "filter": { "timeScaleMode": mode, "zScaleFactor": 1.0 }
+        }));
+        let points: Vec<_> = layout["nodes3d"].as_array().unwrap().iter().filter(|node| node["id"] == *id).collect();
+        assert_eq!(points.len(), 2);
+        assert!(points[0]["z"].as_f64().unwrap() < points[1]["z"].as_f64().unwrap());
+        assert_eq!(points[0]["factEndpoint"], "start");
+        assert_eq!(points[1]["factEndpoint"], "end");
+        let lines = layout["lines3d"].as_array().unwrap();
+        assert_eq!(lines.iter().filter(|line| line["lineType"] == "FACT_INTERVAL").count(), 1);
+        assert_eq!(lines.iter().filter(|line| line["lineType"] == "LINK").count(), 2);
+    }
+    let ticket = fixture.invoke("load_entity_detail", json!({
+        "modelRoot": fixture.root, "entityType": "FACT", "entityId": id
+    }));
+    let path = PathBuf::from(ticket["detail"]["markdownPath"].as_str().unwrap());
+    let markdown = std::fs::read(&path).unwrap();
+    let mut detail = ticket["detail"].clone();
+    detail["endTime"] = detail["occurredAt"].clone();
+    fixture.invoke("save_fact_detail", json!({ "modelRoot": fixture.root, "detail": detail }));
+    assert_eq!(std::fs::read(path).unwrap(), markdown, "Metadata-only editing must not rewrite Markdown");
+    assert_eq!(fixture.load()["facts"].as_array().unwrap().iter().find(|fact| fact["factId"] == *id).unwrap()["endTime"], "2026-01-01");
+    let offset_fact = fixture.invoke("create_fact", json!({
+        "path": fixture.root, "payload": {
+            "factName": "Offset interval", "factDescription": "", "securityLevel": 1,
+            "startTime": "2026-01-02T00:00:00+09:00", "endTime": "2026-01-01T23:00:00Z",
+            "experienceIds": [experience]
+        }
+    }));
+    let layout = fixture.invoke("compute_visualizer_layout", json!({
+        "model": fixture.load(), "filter": { "timeScaleMode": "Linear", "zScaleFactor": 1.0 }
+    }));
+    let points: Vec<_> = layout["nodes3d"].as_array().unwrap().iter()
+        .filter(|node| node["id"] == offset_fact["entityId"]).collect();
+    assert_eq!(points.len(), 2);
+    assert!(points[1]["z"].as_f64().unwrap() > points[0]["z"].as_f64().unwrap());
+}
+
+// TC-04-INTERVAL-005 / TC-03-INTERVAL-004: migration and rejected times cannot corrupt saved data.
+#[test]
+fn fact_interval_legacy_and_invalid_bounds_through_registered_invokes() {
+    let fixture = NewModelFixture::create();
+    let connection = rusqlite::Connection::open(fixture.root.join("main.db")).unwrap();
+    connection.execute_batch("ALTER TABLE fact DROP COLUMN end_time;").unwrap();
+    let loaded = fixture.load();
+    assert_eq!(loaded["facts"][0]["endTime"], "");
+    let id = &loaded["facts"][0]["factId"];
+    let ticket = fixture.invoke("load_entity_detail", json!({
+        "modelRoot": fixture.root, "entityType": "FACT", "entityId": id
+    }));
+    for (start, end) in [("2026-03-02", "2026-03-01"), ("", "2026-03-01"), ("2026-02-30", "2026-03-01")] {
+        assert!(fixture.try_invoke("create_fact", json!({
+            "path": fixture.root, "payload": {
+                "factName": "Rejected interval", "factDescription": "", "securityLevel": 1,
+                "startTime": start, "endTime": end, "experienceIds": []
+            }
+        })).is_err());
+        let mut detail = ticket["detail"].clone();
+        detail["occurredAt"] = json!(start);
+        detail["endTime"] = json!(end);
+        assert!(fixture.try_invoke("save_fact_detail", json!({ "modelRoot": fixture.root, "detail": detail })).is_err());
+        assert_eq!(fixture.load()["facts"], loaded["facts"]);
+        let mut corrupt = loaded.clone();
+        corrupt["facts"][0] = detail;
+        assert!(fixture.try_invoke("compute_visualizer_layout", json!({
+            "model": corrupt, "filter": { "timeScaleMode": "SequentialIndex", "zScaleFactor": 1.0 }
+        })).is_err());
+    }
+    let mut legacy = ticket["detail"].clone();
+    legacy.as_object_mut().unwrap().remove("endTime");
+    fixture.invoke("save_fact_detail", json!({ "modelRoot": fixture.root, "detail": legacy }));
+    let reloaded = fixture.load();
+    assert_eq!(reloaded["facts"][0]["endTime"], reloaded["facts"][0]["occurredAt"]);
 }
 
 // TC-08-IPC-FACTS-004: registered creation dispatch preserves existing FACT memberships.
@@ -317,8 +420,8 @@ fn conversion_pending_archives_recover_before_folder_synchronization() {
                 connection.execute("DELETE FROM experience WHERE experience_id = ?1", [result["entityId"].as_str().unwrap()]).unwrap();
                 if !keep {
                     let row = &manifest["entries"][0]["metadata"];
-                    connection.execute("INSERT INTO fact (fact_id, fact_name, occurred_at, fact_description_path, experience_ids, person_ids, link_ids, link) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
-                        rusqlite::params![row["fact_id"].as_str().unwrap(), row["fact_name"].as_str().unwrap(), row["occurred_at"].as_str().unwrap(), row["fact_description_path"].as_str().unwrap(), row["experience_ids"].as_str().unwrap(), row["person_ids"].as_str().unwrap(), row["link_ids"].as_str().unwrap(), row["link"].as_str().unwrap()]).unwrap();
+                    connection.execute("INSERT INTO fact (fact_id, fact_name, occurred_at, fact_description_path, experience_ids, person_ids, link_ids, link, end_time) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                        rusqlite::params![row["fact_id"].as_str().unwrap(), row["fact_name"].as_str().unwrap(), row["occurred_at"].as_str().unwrap(), row["fact_description_path"].as_str().unwrap(), row["experience_ids"].as_str().unwrap(), row["person_ids"].as_str().unwrap(), row["link_ids"].as_str().unwrap(), row["link"].as_str().unwrap(), row["end_time"].as_str().unwrap()]).unwrap();
                 }
             }
             let model = fixture.load();
@@ -495,7 +598,7 @@ fn entity_creation_persists_selected_experiences_and_default_markdown() {
             ],
             "FACT" => vec![
                 "| Start time | 2026-01-01 |".to_string(),
-                "| End time | Not set |".to_string(),
+                "| End time | 2026-01-01 |".to_string(),
                 format!("| Belonging EXPERIENCES | {selected_experiences} |"),
                 "| Security level | 1 |".to_string(),
                 "| External URLs | None |".to_string(),

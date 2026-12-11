@@ -218,6 +218,22 @@ Models Git-like branching and parent-child hierarchies between experience stream
 
 #### FACT
 
+**Implemented timing contract:** `occurred_at` / JSON `occurredAt` is the
+start; `end_time` / JSON `endTime` is an additive string field with serde
+default `""`. The actual SQLite table previously stored only `occurred_at`;
+creation end values appeared only in the initial Markdown Field/Value table.
+The approved compatibility change adds `end_time TEXT NOT NULL DEFAULT ''`
+through the shared transactional, column-inspected `ensure_schema` path.
+Existing rows and missing serialized fields remain readable as Instant FACTs;
+legacy Markdown prose is not parsed or rewritten to infer an interval.
+No mode flag, new table, relationship, or FACT UUID is introduced.
+Equal normalized timestamps (or a missing end) mean Instant; ordered distinct
+bounds mean Interval. Creation persists both values; typed/whole-model saves
+and reads round-trip the end, and metadata-only saves normalize missing ends
+to the start. Conversion to FACT and the birth bootstrap initialize equal
+bounds. Archived original rows already capture all columns, including the end.
+See [timing requirements](../req/13-REQ-04_Entity_Editing.md).
+
 Concrete events or occurrences anchored in time.
 
 * **`fact_id`** (*UUID, Primary Key*): Unique identifier for the fact.

@@ -2,6 +2,20 @@
 
 ## 1. Data Contracts & Time Constraints
 
+### FACT timing selection
+
+FACT creation shares `FactTimeFields` with ticket Details (SEQ-04). The default
+is **Instant**: the end calendar is disabled, displays the start date, and
+the submitted `endTime` equals the complete `startTime`. **Interval** enables
+both calendars and blocks missing/equal/reversed dates before invocation.
+The existing `create_fact` request shape is unchanged; no mode flag is sent.
+Rust independently validates and persists `startTime` as `occurredAt` and
+`endTime` in the approved optional end column, then generates the initial
+Markdown date table. Missing ends from older callers default to the start.
+The PERSON birth-date bootstrap likewise writes equal bounds.
+Existing creation logging, rollback and reload/navigation paths remain in use.
+See REQ-04-RULE-031 and the EVAL-04 registered-invoke interval tests.
+
 ### 1.1 IPC Data Definitions (Rust / TypeScript Interface)
 
 ```rust

@@ -4,8 +4,9 @@ import { ExternalLinksEditor } from "./ExternalLinksEditor";
 import { translateTicket } from "./ticketLanguage";
 import ExperienceSelect from "../entityCreation/components/ExperienceSelect";
 import DateInput from "../../components/DateInput";
+import FactTimeFields, { factTimeMode } from "../../components/FactTimeFields";
 
-// [REQ-04-RULE-017] Typed detail field definitions per entity type (PERSON birthday/death/
+// [REQ-04-RULE-031][REQ-04-RULE-017] Typed detail field definitions per entity type (PERSON birthday/death/
 // graph links, EXPERIENCE owner/parents/graph links, FACT occurrence/experiences/people/
 // graph links, LINK relationship type/related entities).
 export const DETAIL_FIELDS = {
@@ -21,6 +22,7 @@ export const DETAIL_FIELDS = {
   ],
   FACT: [
     { key: "occurredAt", label: "Occurred at", date: true },
+    { key: "endTime", label: "End date", date: true },
     { key: "experienceIds", label: "Experiences", list: true },
     { key: "personIds", label: "People", list: true },
     { key: "linkIds", label: "Graph links", list: true },
@@ -34,14 +36,16 @@ export const DETAIL_FIELDS = {
 // [REQ-04-RULE-017] Builds the editable details draft; list fields become comma-separated
 // UUID text that serializes back to UUID arrays on save.
 export function createDetailsDraft(detail, entityType) {
-  return Object.fromEntries(DETAIL_FIELDS[entityType].map(({ key, list }) => [
+  const draft = Object.fromEntries(DETAIL_FIELDS[entityType].map(({ key, list }) => [
     key, list ? (detail[key] ?? []).join(", ") : (detail[key] ?? ""),
   ]));
+  if (entityType === "FACT") draft.timeMode = factTimeMode(detail.occurredAt, detail.endTime);
+  return draft;
 }
 
 // [REQ-04-RULE-016] Single-section editor form with Save/Cancel controls; Escape discards
 // the draft without IPC and Cancel stays disabled while persisting.
-// [REQ-04-RULE-017] Renders typed detail editors, including the shared searchable
+// [REQ-04-RULE-031][REQ-04-RULE-017] Renders typed detail editors, including the shared searchable
 // EXPERIENCE selector and accessible native date calendars.
 export function TicketForm({ field, entityType, value, onChange, onSave, onCancel, saving, experiences = [], t = translateTicket }) {
   return (
@@ -62,6 +66,12 @@ export function TicketForm({ field, entityType, value, onChange, onSave, onCance
         <ExternalLinksEditor value={value.link} onChange={(link) => onChange({ ...value, link })} disabled={saving} autoFocus t={t} />
       ) : (
         DETAIL_FIELDS[entityType].map(({ key, label, list, uuid, required, date }, index) => (
+          entityType === "FACT" && key === "endTime" ? null :
+          entityType === "FACT" && key === "occurredAt" ? (
+            <FactTimeFields key={key} id="ticket-fact" start={value.details.occurredAt} end={value.details.endTime}
+              mode={value.details.timeMode} disabled={saving} autoFocus t={t}
+              onChange={(occurredAt, endTime, timeMode) => onChange({ ...value, details: { ...value.details, occurredAt, endTime, timeMode } })} />
+          ) :
           key === "experienceIds" || key === "parentExperienceIds" ? (
             <ExperienceSelect key={key} controlId={`ticket-${key}`} label={t(label)} experiences={experiences}
               value={value.details[key].trim() ? value.details[key].split(",").map((id) => id.trim()) : []}

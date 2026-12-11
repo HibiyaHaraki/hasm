@@ -10,6 +10,40 @@ This document provides the complete detailed architectural specification for loa
 
 ## 1. Data Contracts & Time Constraints
 
+### Instant / Interval FACT editing
+
+`FactTimeFields` is shared with SEQ-08. The draft-only mode defaults to Instant
+for legacy missing ends and equal normalized timestamps. Instant disables the
+end calendar and mirrors every start change, including the preserved ISO time/
+offset suffix. Interval enables both calendars; Save requires an end strictly
+after the start. Language changes and cancellation retain the normal ticket
+draft lifecycle. Reading mode adds the end only for an interval.
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Form as TicketForm / FactTimeFields
+    participant Page as EntityDetailPage
+    participant IPC as save_fact_detail
+    participant DB as service / SQLite
+    User->>Form: Select Instant or Interval, choose dates
+    Form->>Page: Update draft only
+    User->>Page: Save Details
+    Page->>Page: Instant: end = start; Interval: validate ordered bounds
+    Page->>IPC: Existing FACT fields plus endTime; no mode flag
+    IPC->>DB: Validate interval; save one metadata row
+    DB-->>Page: Save result or explicit failure
+    Page->>Page: Patch route model and require re-verification
+```
+
+`occurredAt` remains the start. The approved additive `endTime` string has a
+serde default and an idempotent SQLite migration; no other existing field is
+renamed. Native validation parses RFC3339 timestamps or calendar dates and
+compares absolute instants, independently of frontend validation. Missing ends
+mean legacy Instant; saving normalizes them to the start. Metadata saves do not
+modify the initial Markdown date table. The usual save-error and abandoned-
+ticket guards continue to apply. See REQ-04-RULE-031 and EVAL-04 interval cases.
+
 ### FACT / EXPERIENCE conversion
 
 FACT and EXPERIENCE tickets offer **Convert to EXPERIENCE / FACT** in verified,

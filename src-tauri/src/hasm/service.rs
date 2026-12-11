@@ -182,6 +182,7 @@ pub fn save_model_database(model_root: &str, model: &ModelDatabase) -> Result<Sa
         crate::hasm::definitions::validate_external_links(links)?;
     }
 
+    for fact in &model.facts { fact.verify_interval()?; }
     let root = validate_model_root(model_root)?;
     let mut connection = open_connection(&root)?;
     sync_directories_to_db(&connection, &root)?;
@@ -352,7 +353,7 @@ pub fn get_fact_detail(model_root: &str, entity_id: &str) -> Result<Fact, String
     // Step 2. Query fact row and compose detail payload with markdown content.
     let row = connection
         .query_row(
-            "SELECT fact_id, fact_name, occurred_at, fact_description_path, experience_ids, person_ids, link_ids, link
+            "SELECT fact_id, fact_name, occurred_at, fact_description_path, experience_ids, person_ids, link_ids, link, end_time
              FROM fact WHERE fact_id = ?1",
             [fact_id.to_string()],
             |row| {
@@ -365,13 +366,14 @@ pub fn get_fact_detail(model_root: &str, entity_id: &str) -> Result<Fact, String
                     row.get::<_, String>(5)?,
                     row.get::<_, String>(6)?,
                     row.get::<_, String>(7)?,
+                    row.get::<_, String>(8)?,
                 ))
             },
         )
         .optional()
         .map_err(|error| error.to_string())?;
 
-    if let Some((fact_id, fact_name, occurred_at, description_path, experience_ids, person_ids, link_ids, link)) =
+    if let Some((fact_id, fact_name, occurred_at, description_path, experience_ids, person_ids, link_ids, link, end_time)) =
         row
     {
         info!("get_fact_detail success: entity_id={}", entity_id);
@@ -380,6 +382,7 @@ pub fn get_fact_detail(model_root: &str, entity_id: &str) -> Result<Fact, String
             fact_id: parse_uuid_or_nil(&fact_id)?,
             fact_name,
             occurred_at,
+            end_time,
             fact_description_path: description_path.clone(),
             experience_ids: parse_json_uuid_array(&experience_ids),
             person_ids: parse_json_uuid_array(&person_ids),
@@ -502,6 +505,7 @@ pub fn save_experience_detail(model_root: &str, detail: &Experience) -> Result<S
 /// [REQ-04-RULE-008] [REQ-04-RULE-010] [REQ-04-RULE-011] Typed FACT save backing
 /// `save_fact_detail` IPC: validates external URLs, then upserts only this row.
 pub fn save_fact_detail(model_root: &str, detail: &Fact) -> Result<SaveResult, String> {
+    detail.verify_interval()?;
     crate::hasm::definitions::validate_external_links(&detail.link)?;
     init_logger();
     info!(
@@ -677,6 +681,16 @@ pub(super) fn ensure_schema(connection: &Connection) -> Result<(), String> {
 
     // SEQ-MD-01/02: additive migration preserves legacy rows and graph link_ids.
     let transaction = connection.unchecked_transaction().map_err(|error| error.to_string())?;
+    let has_end_time = {
+        let mut statement = transaction.prepare("PRAGMA table_info(fact)").map_err(|error| error.to_string())?;
+        let columns = statement.query_map([], |row| row.get::<_, String>(1)).map_err(|error| error.to_string())?;
+        columns.collect::<Result<Vec<_>, _>>().map_err(|error| error.to_string())?.iter().any(|name| name == "end_time")
+    };
+    if !has_end_time {
+        transaction.execute("ALTER TABLE fact ADD COLUMN end_time TEXT NOT NULL DEFAULT ''", [])
+            .map_err(|error| format!("ERR_FACT_SCHEMA_MIGRATION: {error}"))?;
+        info!("[SEQ-MD-02][FACT-SCHEMA] added optional interval end");
+    }
     for table in ["person", "experience", "fact", "link"] {
         let has_link = {
             let mut statement = transaction.prepare(&format!("PRAGMA table_info({table})"))
@@ -989,6 +1003,7 @@ fn save_experience_row(
 }
 
 fn save_fact_row(connection: &Connection, model_root: &Path, detail: &Fact) -> Result<(), String> {
+    detail.verify_interval()?;
     crate::hasm::definitions::validate_external_links(&detail.link)?;
     info!("[SEQ-MD-04][EXTERNAL-LINKS] saving FACT references; count={}", detail.link.len());
     debug!("save_fact_row: fact_id={}", detail.fact_id);
@@ -1000,11 +1015,12 @@ fn save_fact_row(connection: &Connection, model_root: &Path, detail: &Fact) -> R
 
     connection
         .execute(
-                "INSERT INTO fact (fact_id, fact_name, occurred_at, fact_description_path, experience_ids, person_ids, link_ids, link)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+                "INSERT INTO fact (fact_id, fact_name, occurred_at, fact_description_path, experience_ids, person_ids, link_ids, link, end_time)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
              ON CONFLICT(fact_id) DO UPDATE SET
                 fact_name = excluded.fact_name,
                      occurred_at = excluded.occurred_at,
+                end_time = excluded.end_time,
                 fact_description_path = excluded.fact_description_path,
                 experience_ids = excluded.experience_ids,
                 person_ids = excluded.person_ids,
@@ -1019,6 +1035,7 @@ fn save_fact_row(connection: &Connection, model_root: &Path, detail: &Fact) -> R
                 to_json_uuid_array(&detail.person_ids),
                 to_json_uuid_array(&detail.link_ids),
                 serde_json::to_string(&detail.link).map_err(|error| error.to_string())?,
+                if detail.end_time.is_empty() { &detail.occurred_at } else { &detail.end_time },
             ],
         )
         .map_err(|error| error.to_string())?;
@@ -1172,6 +1189,7 @@ fn list_facts(connection: &Connection) -> Result<Vec<EntitySummary>, String> {
         let (fact_id, fact_name, occurred_at, person_ids, link_ids) = row.map_err(|error| error.to_string())?;
         let fact = Fact {
             link: Vec::new(),
+            end_time: String::new(),
             fact_id: parse_uuid_or_nil(&fact_id)?,
             fact_name,
             occurred_at,
@@ -1360,7 +1378,7 @@ fn load_facts(
 ) -> Result<Vec<Fact>, String> {
     let mut statement = connection
         .prepare(
-            "SELECT fact_id, fact_name, occurred_at, fact_description_path, experience_ids, person_ids, link_ids, link
+            "SELECT fact_id, fact_name, occurred_at, fact_description_path, experience_ids, person_ids, link_ids, link, end_time
              FROM fact ORDER BY COALESCE(NULLIF(fact_name, ''), fact_id)",
         )
         .map_err(|error| error.to_string())?;
@@ -1376,13 +1394,14 @@ fn load_facts(
                 row.get::<_, String>(5)?,
                 row.get::<_, String>(6)?,
                 row.get::<_, String>(7)?,
+                row.get::<_, String>(8)?,
             ))
         })
         .map_err(|error| error.to_string())?;
 
     let mut facts = Vec::new();
     for row in rows {
-        let (fact_id, fact_name, occurred_at, description_path, experience_ids, person_ids, link_ids, link) =
+        let (fact_id, fact_name, occurred_at, description_path, experience_ids, person_ids, link_ids, link, end_time) =
             row.map_err(|error| error.to_string())?;
 
         facts.push(Fact {
@@ -1390,6 +1409,7 @@ fn load_facts(
             fact_id: parse_uuid_or_nil(&fact_id)?,
             fact_name,
             occurred_at,
+            end_time,
             fact_description_path: description_path.clone(),
             experience_ids: parse_json_uuid_array(&experience_ids),
             person_ids: parse_json_uuid_array(&person_ids),
