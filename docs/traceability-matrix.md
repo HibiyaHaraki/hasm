@@ -8,9 +8,9 @@ implements it and the test cases in [docs/eval/](./eval/) that verify it.
 Code locations come from `[REQ-...]` comment tags on exported functions,
 classes, Rust `pub` items, and Tauri commands.
 
-- Requirements: **353**
-- Test cases: **547**
-- Tagged code items: **186 / 186**
+- Requirements: **354**
+- Test cases: **555**
+- Tagged code items: **188 / 188**
 
 ## docs/req/10-REQ-01_AppLaunch_AppValidation.md
 
@@ -63,18 +63,18 @@ classes, Rust `pub` items, and Tauri commands.
 | `REQ-01-FUNC-406` | `src/pages/AppBootGatePage.jsx:36` AppBootGatePage | `TC-01-E2E-002`<br/>`TC-01-REACT-002` | `TC-01-REACT-021` |
 | `REQ-01-FUNC-501` | — | `TC-01-E2E-001` | `TC-01-E2E-006`<br/>`TC-01-REACT-009`<br/>`TC-01-REACT-010`<br/>`TC-01-REACT-013` |
 | `REQ-01-FUNC-502` | `src/pages/AppBootGatePage.jsx:36` AppBootGatePage | `TC-01-E2E-001` | `TC-01-E2E-006`<br/>`TC-01-REACT-009`<br/>`TC-01-REACT-010` |
-| `REQ-01-FUNC-503` | `src/features/hasm/api.js:25` validateHasmFolderPath<br/>`src/pages/SelectModelPage.jsx:33` SelectModelPage | `TC-01-E2E-003`<br/>`TC-01-RUST-005` | `TC-01-RUST-007` |
-| `REQ-01-FUNC-504` | `src/pages/SelectModelPage.jsx:33` SelectModelPage | `TC-01-REACT-003` | `TC-01-REACT-025` |
-| `REQ-01-FUNC-505` | `src/pages/SelectModelPage.jsx:33` SelectModelPage | `TC-01-REACT-024` | `TC-01-E2E-007`<br/>`TC-01-REACT-012` |
-| `REQ-01-FUNC-506` | `src/pages/SelectModelPage.jsx:33` SelectModelPage | `TC-01-E2E-003`<br/>`TC-01-REACT-004`<br/>`TC-01-REACT-027` | `TC-01-REACT-011` |
+| `REQ-01-FUNC-503` | `src/features/hasm/api.js:25` validateHasmFolderPath<br/>`src/pages/SelectModelPage.jsx:35` SelectModelPage | `TC-01-E2E-003`<br/>`TC-01-RUST-005` | `TC-01-RUST-007` |
+| `REQ-01-FUNC-504` | `src/pages/SelectModelPage.jsx:35` SelectModelPage | `TC-01-REACT-003` | `TC-01-REACT-025` |
+| `REQ-01-FUNC-505` | `src/pages/SelectModelPage.jsx:35` SelectModelPage | `TC-01-REACT-024` | `TC-01-E2E-007`<br/>`TC-01-REACT-012` |
+| `REQ-01-FUNC-506` | `src/pages/SelectModelPage.jsx:35` SelectModelPage | `TC-01-E2E-003`<br/>`TC-01-REACT-004`<br/>`TC-01-REACT-027` | `TC-01-REACT-011` |
 | `REQ-01-FUNC-507` | — | `TC-01-REACT-004`<br/>`TC-01-REACT-027` | `TC-01-REACT-011` |
-| `REQ-01-FUNC-508` | `src/pages/SelectModelPage.jsx:33` SelectModelPage | `TC-01-REACT-027` | `TC-01-E2E-007`<br/>`TC-01-REACT-011`<br/>`TC-01-REACT-012` |
-| `REQ-01-FUNC-509` | `src/pages/SelectModelPage.jsx:33` SelectModelPage | `TC-01-REACT-027` | `TC-01-E2E-007`<br/>`TC-01-REACT-011`<br/>`TC-01-REACT-012` |
-| `REQ-01-FUNC-510` | `src/pages/SelectModelPage.jsx:33` SelectModelPage | `TC-01-E2E-003`<br/>`TC-01-REACT-005` | `TC-01-REACT-013` |
-| `REQ-01-FUNC-512` | `src/pages/SelectModelPage.jsx:33` SelectModelPage | `TC-01-E2E-009`<br/>`TC-01-REACT-014` | `TC-01-REACT-026` |
+| `REQ-01-FUNC-508` | `src/pages/SelectModelPage.jsx:35` SelectModelPage | `TC-01-REACT-027` | `TC-01-E2E-007`<br/>`TC-01-REACT-011`<br/>`TC-01-REACT-012` |
+| `REQ-01-FUNC-509` | `src/pages/SelectModelPage.jsx:35` SelectModelPage | `TC-01-REACT-027` | `TC-01-E2E-007`<br/>`TC-01-REACT-011`<br/>`TC-01-REACT-012` |
+| `REQ-01-FUNC-510` | `src/pages/SelectModelPage.jsx:35` SelectModelPage | `TC-01-E2E-003`<br/>`TC-01-REACT-005` | `TC-01-REACT-013` |
+| `REQ-01-FUNC-512` | `src/pages/SelectModelPage.jsx:35` SelectModelPage | `TC-01-E2E-009`<br/>`TC-01-REACT-014` | `TC-01-REACT-026` |
 | `REQ-01-FUNC-511` | — | `TC-01-E2E-003`<br/>`TC-01-REACT-005` | `TC-01-REACT-013` |
-| `REQ-01-FUNC-601` | `src/pages/AppBootGatePage.jsx:36` AppBootGatePage<br/>`src/pages/SelectModelPage.jsx:33` SelectModelPage | `TC-01-E2E-002`<br/>`TC-01-E2E-003`<br/>`TC-01-REACT-005` | `TC-01-REACT-021` |
-| `REQ-01-FUNC-602` | `src/pages/AppBootGatePage.jsx:36` AppBootGatePage<br/>`src/pages/SelectModelPage.jsx:33` SelectModelPage | `TC-01-E2E-002`<br/>`TC-01-E2E-003`<br/>`TC-01-REACT-005` | `TC-01-REACT-021` |
+| `REQ-01-FUNC-601` | `src/pages/AppBootGatePage.jsx:36` AppBootGatePage<br/>`src/pages/SelectModelPage.jsx:35` SelectModelPage | `TC-01-E2E-002`<br/>`TC-01-E2E-003`<br/>`TC-01-REACT-005` | `TC-01-REACT-021` |
+| `REQ-01-FUNC-602` | `src/pages/AppBootGatePage.jsx:36` AppBootGatePage<br/>`src/pages/SelectModelPage.jsx:35` SelectModelPage | `TC-01-E2E-002`<br/>`TC-01-E2E-003`<br/>`TC-01-REACT-005` | `TC-01-REACT-021` |
 
 ## docs/req/11-REQ-02_HASM_Model_Load.md
 
@@ -90,12 +90,13 @@ classes, Rust `pub` items, and Tauri commands.
 | `REQ-02-RULE-008` | `src/features/hasm/api.js:127` loadHasmModelDb<br/>`src-tauri/src/hasm/model_commands.rs:104` load_hasm_model_db<br/>`src-tauri/src/hasm/service.rs:86` read_model_database_with_progress<br/>`src-tauri/src/hasm/types.rs:186` ModelDatabase | `TC-02-REACT-PERF-001`<br/>`TC-02-RUST-PERF-001` | `TC-02-RUST-014` |
 | `REQ-02-RULE-009` | `src-tauri/src/hasm/commands.rs:13` open_hasm_model<br/>`src-tauri/src/hasm/service.rs:23` open_hasm_model | `TC-02-E2E-PERF-002`<br/>`TC-02-RUST-PERF-002` | `TC-02-RUST-015` |
 | `REQ-02-RULE-010` | `src-tauri/src/hasm/model_commands.rs:25` check_workspace_lock | `TC-02-RUST-009` | `TC-NAV-IPC-001` |
-| `REQ-02-RULE-011` | `src/pages/LoadingModelPage.jsx:46` LoadingModelPage | `TC-02-REACT-011` | `TC-02-REACT-PROGRESS-002`<br/>`TC-02-REACT-010`<br/>`TC-NAV-006`<br/>`TC-NAV-009` |
-| `REQ-02-RULE-012` | `src/features/hasm/api.js:41` browseWorkspaceDirectory<br/>`src/pages/SelectModelPage.jsx:33` SelectModelPage | `TC-02-DIALOG-001` | `TC-02-DIALOG-002` |
-| `REQ-02-RULE-013` | `src/pages/LoadingModelPage.jsx:46` LoadingModelPage<br/>`src-tauri/src/hasm/service.rs:99` read_model_database_with_stage_progress | `TC-02-REACT-PROGRESS-001` | `TC-02-REACT-PROGRESS-002` |
-| `REQ-02-RULE-014` | `src/pages/LoadingModelPage.jsx:46` LoadingModelPage | `TC-02-REACT-CONTINUE-001` | `TC-02-REACT-010` |
+| `REQ-02-RULE-011` | `src/pages/LoadingModelPage.jsx:48` LoadingModelPage | `TC-02-REACT-011` | `TC-02-REACT-PROGRESS-002`<br/>`TC-02-REACT-010`<br/>`TC-NAV-006`<br/>`TC-NAV-009` |
+| `REQ-02-RULE-012` | `src/features/hasm/api.js:41` browseWorkspaceDirectory<br/>`src/pages/SelectModelPage.jsx:35` SelectModelPage | `TC-02-DIALOG-001` | `TC-02-DIALOG-002` |
+| `REQ-02-RULE-013` | `src/pages/LoadingModelPage.jsx:48` LoadingModelPage<br/>`src-tauri/src/hasm/service.rs:99` read_model_database_with_stage_progress | `TC-02-REACT-PROGRESS-001` | `TC-02-REACT-PROGRESS-002` |
+| `REQ-02-RULE-014` | `src/pages/LoadingModelPage.jsx:48` LoadingModelPage | `TC-NAV-EDIT-001`<br/>`TC-02-REACT-CONTINUE-001` | `TC-NAV-EDIT-002`<br/>`TC-02-REACT-010` |
 | `REQ-02-RULE-015` | `src-tauri/src/hasm/model_commands.rs:25` check_workspace_lock<br/>`src-tauri/src/hasm/model_commands.rs:104` load_hasm_model_db<br/>`src-tauri/src/hasm/model_commands.rs:154` verify_hasm_storage | `TC-02-IPC-RESPONSIVE-001` | `TC-NAV-PROGRESS-001`<br/>`TC-02-REACT-PROGRESS-003` |
-| `REQ-02-RULE-016` | `src/features/hasm/api.js:53` createTutorialWorkspace<br/>`src/features/hasm/api.js:58` cleanupTutorialWorkspace<br/>`src/features/navigation/GlobalNavbar.jsx:17` GlobalNavbar<br/>`src/pages/ErrorModelPage.jsx:12` ErrorModelPage<br/>`src/pages/SelectModelPage.jsx:33` SelectModelPage<br/>`src-tauri/src/hasm/tutorial_commands.rs:14` TutorialWorkspace<br/>`src-tauri/src/hasm/tutorial_commands.rs:18` create_tutorial_workspace<br/>`src-tauri/src/hasm/tutorial_commands.rs:67` cleanup_tutorial_workspace<br/>`src-tauri/src/hasm/tutorial_commands.rs:72` cleanup | `TC-02-REACT-TUTORIAL-001`<br/>`TC-02-IPC-TUTORIAL-001`<br/>`TC-02-IPC-TUTORIAL-003` | `TC-02-REACT-TUTORIAL-002`<br/>`TC-02-REACT-TUTORIAL-003`<br/>`TC-02-IPC-TUTORIAL-002` |
+| `REQ-02-RULE-016` | `src/features/hasm/api.js:53` createTutorialWorkspace<br/>`src/features/hasm/api.js:58` cleanupTutorialWorkspace<br/>`src/features/navigation/GlobalNavbar.jsx:17` GlobalNavbar<br/>`src/pages/ErrorModelPage.jsx:12` ErrorModelPage<br/>`src/pages/SelectModelPage.jsx:35` SelectModelPage<br/>`src-tauri/src/hasm/tutorial_commands.rs:14` TutorialWorkspace<br/>`src-tauri/src/hasm/tutorial_commands.rs:18` create_tutorial_workspace<br/>`src-tauri/src/hasm/tutorial_commands.rs:67` cleanup_tutorial_workspace<br/>`src-tauri/src/hasm/tutorial_commands.rs:72` cleanup | `TC-02-REACT-TUTORIAL-001`<br/>`TC-02-IPC-TUTORIAL-001`<br/>`TC-02-IPC-TUTORIAL-003` | `TC-02-REACT-TUTORIAL-002`<br/>`TC-02-REACT-TUTORIAL-003`<br/>`TC-02-IPC-TUTORIAL-002` |
+| `REQ-02-RULE-017` | `src/features/hasm/recentWorkspaces.js:4` readRecentWorkspaces<br/>`src/features/hasm/recentWorkspaces.js:15` rememberWorkspace<br/>`src/pages/LoadingModelPage.jsx:48` LoadingModelPage<br/>`src/pages/SelectModelPage.jsx:35` SelectModelPage | `TC-02-RECENT-001`<br/>`TC-02-RECENT-003`<br/>`TC-NAV-RECENT-001` | `TC-02-RECENT-002`<br/>`TC-02-RECENT-004`<br/>`TC-02-RECENT-005` |
 | `REQ-02-DATA-001` | — | `TC-02-RUST-001` | `TC-02-RUST-013` |
 | `REQ-02-DATA-002` | `src-tauri/src/hasm/types.rs:32` LockStatus | `TC-02-RUST-001` | `TC-02-RUST-013` |
 | `REQ-02-DATA-003` | — | `TC-02-RUST-001` | `TC-02-RUST-013` |
@@ -103,36 +104,36 @@ classes, Rust `pub` items, and Tauri commands.
 | `REQ-02-DATA-005` | — | `TC-02-IPC-LOAD-003` | `TC-02-REACT-003`<br/>`TC-02-REACT-008`<br/>`TC-02-IPC-LOAD-002` |
 | `REQ-02-DATA-006` | `src-tauri/src/hasm/types.rs:175` ModelWorkspace | `TC-02-RUST-007` | `TC-02-RUST-008` |
 | `REQ-02-DATA-007` | `src-tauri/src/hasm/types.rs:165` EntitySummary | `TC-02-RUST-007` | `TC-02-RUST-008` |
-| `REQ-02-FUNC-101` | `src/features/hasm/api.js:110` checkWorkspaceLock<br/>`src/pages/LoadingModelPage.jsx:46` LoadingModelPage | `TC-02-E2E-001` | `TC-02-REACT-003` |
-| `REQ-02-FUNC-102` | `src/pages/LoadingModelPage.jsx:46` LoadingModelPage | `TC-02-REACT-009`<br/>`TC-02-IPC-002` | `TC-02-REACT-003` |
+| `REQ-02-FUNC-101` | `src/features/hasm/api.js:110` checkWorkspaceLock<br/>`src/pages/LoadingModelPage.jsx:48` LoadingModelPage | `TC-02-E2E-001` | `TC-02-REACT-003` |
+| `REQ-02-FUNC-102` | `src/pages/LoadingModelPage.jsx:48` LoadingModelPage | `TC-02-REACT-009`<br/>`TC-02-IPC-002` | `TC-02-REACT-003` |
 | `REQ-02-FUNC-103` | `src-tauri/src/hasm/model_commands.rs:25` check_workspace_lock | `TC-02-RUST-004` | `TC-02-E2E-004` |
-| `REQ-02-FUNC-104` | `src/pages/LoadingModelPage.jsx:46` LoadingModelPage | `TC-02-REACT-CONTINUE-001` | `TC-02-E2E-004` |
+| `REQ-02-FUNC-104` | `src/pages/LoadingModelPage.jsx:48` LoadingModelPage | `TC-02-REACT-CONTINUE-001` | `TC-02-E2E-004` |
 | `REQ-02-FUNC-105` | `src-tauri/src/hasm/model_commands.rs:25` check_workspace_lock | `TC-02-E2E-002`<br/>`TC-02-RUST-002` | `TC-02-RUST-010` |
-| `REQ-02-FUNC-106` | `src/pages/LoadingModelPage.jsx:46` LoadingModelPage | `TC-02-E2E-002`<br/>`TC-02-REACT-001` | `TC-02-REACT-006` |
+| `REQ-02-FUNC-106` | `src/pages/LoadingModelPage.jsx:48` LoadingModelPage | `TC-02-E2E-002`<br/>`TC-02-REACT-001` | `TC-02-REACT-006` |
 | `REQ-02-FUNC-107` | `src-tauri/src/hasm/entity_creation_commands.rs:27` create_hasm_workspace<br/>`src-tauri/src/hasm/model_commands.rs:25` check_workspace_lock | `TC-02-E2E-001` | `TC-02-RUST-010` |
 | `REQ-02-FUNC-108` | `src/App.jsx:61` App<br/>`src/features/hasm/api.js:105` subscribeToTauriEvent | `TC-02-E2E-003`<br/>`TC-02-REACT-002` | `TC-02-REACT-007` |
 | `REQ-02-FUNC-109` | `src/App.jsx:61` App<br/>`src/features/hasm/api.js:115` releaseWorkspaceLock<br/>`src-tauri/src/hasm/model_commands.rs:80` release_workspace_lock | `TC-02-E2E-003`<br/>`TC-02-REACT-002`<br/>`TC-02-RUST-003` | `TC-02-REACT-007` |
 | `REQ-02-FUNC-110` | `src-tauri/src/hasm/model_commands.rs:25` check_workspace_lock | `TC-02-RUST-011` | `TC-02-E2E-006` |
-| `REQ-02-FUNC-201` | `src/features/hasm/api.js:105` subscribeToTauriEvent<br/>`src/pages/LoadingModelPage.jsx:46` LoadingModelPage | `TC-02-REACT-011` | `TC-02-REACT-012` |
+| `REQ-02-FUNC-201` | `src/features/hasm/api.js:105` subscribeToTauriEvent<br/>`src/pages/LoadingModelPage.jsx:48` LoadingModelPage | `TC-02-REACT-011` | `TC-02-REACT-012` |
 | `REQ-02-FUNC-202` | `src-tauri/src/hasm/model_commands.rs:104` load_hasm_model_db | `TC-02-IPC-LOAD-001` | `TC-02-REACT-008`<br/>`TC-02-IPC-LOAD-002` |
-| `REQ-02-FUNC-203` | `src/pages/LoadingModelPage.jsx:46` LoadingModelPage | `TC-02-REACT-009` | `TC-02-REACT-004` |
-| `REQ-02-FUNC-204` | `src/pages/LoadingModelPage.jsx:46` LoadingModelPage | `TC-02-REACT-005` | `TC-02-REACT-PROGRESS-002`<br/>`TC-02-REACT-PROGRESS-003` |
-| `REQ-02-FUNC-205` | `src/pages/LoadingModelPage.jsx:46` LoadingModelPage | `TC-02-REACT-009` | `TC-02-REACT-004` |
+| `REQ-02-FUNC-203` | `src/pages/LoadingModelPage.jsx:48` LoadingModelPage | `TC-02-REACT-009` | `TC-02-REACT-004` |
+| `REQ-02-FUNC-204` | `src/pages/LoadingModelPage.jsx:48` LoadingModelPage | `TC-02-REACT-005` | `TC-02-REACT-PROGRESS-002`<br/>`TC-02-REACT-PROGRESS-003` |
+| `REQ-02-FUNC-205` | `src/pages/LoadingModelPage.jsx:48` LoadingModelPage | `TC-02-REACT-009` | `TC-02-REACT-004` |
 | `REQ-02-FUNC-206` | `src-tauri/src/hasm/definitions/experience.rs:14` Experience<br/>`src-tauri/src/hasm/definitions/fact.rs:14` Fact<br/>`src-tauri/src/hasm/definitions/link.rs:14` Link<br/>`src-tauri/src/hasm/definitions/person.rs:14` Person<br/>`src-tauri/src/hasm/model_commands.rs:104` load_hasm_model_db<br/>`src-tauri/src/hasm/service.rs:78` read_model_database<br/>`src-tauri/src/hasm/service.rs:86` read_model_database_with_progress<br/>`src-tauri/src/hasm/service.rs:99` read_model_database_with_stage_progress | `TC-02-RUST-018`<br/>`TC-02-IPC-LOAD-001` | `TC-02-RUST-016`<br/>`TC-02-IPC-LOAD-002` |
 | `REQ-02-FUNC-207` | `src-tauri/src/hasm/service.rs:78` read_model_database<br/>`src-tauri/src/hasm/types.rs:186` ModelDatabase | `TC-02-IPC-LOAD-001` | `TC-02-IPC-LOAD-002` |
 | `REQ-02-FUNC-301` | `src/features/hasm/api.js:132` verifyHasmStorage<br/>`src-tauri/src/hasm/definitions/experience.rs:29` default_markdown_path<br/>`src-tauri/src/hasm/definitions/fact.rs:51` default_markdown_path<br/>`src-tauri/src/hasm/definitions/link.rs:28` default_markdown_path<br/>`src-tauri/src/hasm/definitions/person.rs:29` default_markdown_path<br/>`src-tauri/src/hasm/model_commands.rs:154` verify_hasm_storage<br/>`src-tauri/src/hasm/types.rs:55` VerificationResult | `TC-02-RUST-005`<br/>`TC-02-IPC-LOAD-001` | `TC-02-RUST-006`<br/>`TC-02-IPC-LOAD-002` |
-| `REQ-02-FUNC-302` | `src/pages/LoadingModelPage.jsx:46` LoadingModelPage | `TC-02-REACT-009` | `TC-02-REACT-PROGRESS-002` |
+| `REQ-02-FUNC-302` | `src/pages/LoadingModelPage.jsx:48` LoadingModelPage | `TC-02-REACT-009` | `TC-02-REACT-PROGRESS-002` |
 | `REQ-02-FUNC-303` | `src-tauri/src/hasm/model_commands.rs:154` verify_hasm_storage | `TC-02-REACT-005`<br/>`TC-02-IPC-LOAD-001` | `TC-02-IPC-LOAD-002` |
 | `REQ-02-FUNC-304` | `src-tauri/src/hasm/model_commands.rs:154` verify_hasm_storage | `TC-02-IPC-LOAD-003` | `TC-02-E2E-005`<br/>`TC-02-RUST-006` |
 | `REQ-02-FUNC-305` | — | `TC-02-REACT-CONTINUE-001`<br/>`TC-02-RUST-005` | `TC-02-REACT-010` |
-| `REQ-02-FUNC-306` | `src/pages/LoadingModelPage.jsx:46` LoadingModelPage<br/>`src/pages/ModelInitializationPage.jsx:17` ModelInitializationPage | `TC-02-E2E-001`<br/>`TC-02-REACT-PROGRESS-001` | `TC-02-REACT-PROGRESS-003`<br/>`TC-02-REACT-010` |
+| `REQ-02-FUNC-306` | `src/pages/LoadingModelPage.jsx:48` LoadingModelPage<br/>`src/pages/ModelInitializationPage.jsx:17` ModelInitializationPage | `TC-02-E2E-001`<br/>`TC-02-REACT-PROGRESS-001` | `TC-02-REACT-PROGRESS-003`<br/>`TC-02-REACT-010` |
 | `REQ-02-FUNC-401` | — | `TC-02-E2E-PERF-001` | `TC-02-RUST-019` |
 | `REQ-02-FUNC-402` | — | `TC-02-RUST-PERF-002` | `TC-02-RUST-016` |
 | `REQ-02-FUNC-403` | `src-tauri/src/hasm/commands.rs:13` open_hasm_model<br/>`src-tauri/src/hasm/service.rs:23` open_hasm_model | `TC-02-E2E-PERF-002`<br/>`TC-02-RUST-PERF-002` | `TC-02-RUST-015` |
 | `REQ-02-FUNC-404` | — | `TC-02-RUST-PERF-003` | `TC-02-RUST-017` |
 | `REQ-02-FUNC-405` | `src-tauri/src/hasm/service.rs:23` open_hasm_model | `TC-02-RUST-PERF-003` | `TC-02-RUST-017` |
 | `REQ-02-FUNC-406` | `src-tauri/src/hasm/definitions/experience.rs:14` Experience<br/>`src-tauri/src/hasm/definitions/fact.rs:14` Fact<br/>`src-tauri/src/hasm/definitions/link.rs:14` Link<br/>`src-tauri/src/hasm/definitions/person.rs:14` Person<br/>`src-tauri/src/hasm/model_commands.rs:104` load_hasm_model_db<br/>`src-tauri/src/hasm/service.rs:86` read_model_database_with_progress | `TC-02-REACT-PERF-001`<br/>`TC-02-RUST-PERF-001` | `TC-02-RUST-014` |
-| `REQ-02-FUNC-407` | `src/features/hasm/api.js:127` loadHasmModelDb<br/>`src/pages/LoadingModelPage.jsx:46` LoadingModelPage | `TC-02-REACT-PERF-001`<br/>`TC-02-REACT-CONTINUE-001` | `TC-02-REACT-PROGRESS-003`<br/>`TC-02-REACT-010` |
+| `REQ-02-FUNC-407` | `src/features/hasm/api.js:127` loadHasmModelDb<br/>`src/pages/LoadingModelPage.jsx:48` LoadingModelPage | `TC-02-REACT-PERF-001`<br/>`TC-02-REACT-CONTINUE-001` | `TC-02-REACT-PROGRESS-003`<br/>`TC-02-REACT-010` |
 | `REQ-02-FUNC-408` | `src-tauri/src/hasm/model_commands.rs:154` verify_hasm_storage | `TC-02-RUST-PERF-001` | `TC-02-RUST-019` |
 | `REQ-02-FUNC-409` | `src-tauri/src/hasm/model_commands.rs:25` check_workspace_lock | `TC-02-RUST-011` | `TC-02-RUST-012` |
 | `REQ-02-FUNC-410` | `src-tauri/src/hasm/model_commands.rs:104` load_hasm_model_db<br/>`src-tauri/src/hasm/service.rs:99` read_model_database_with_stage_progress | `TC-02-RUST-018` | `TC-02-IPC-LOAD-002` |
@@ -206,7 +207,7 @@ classes, Rust `pub` items, and Tauri commands.
 | Requirement | Code references | Positive tests | Negative tests |
 | --- | --- | --- | --- |
 | `REQ-04-RULE-031` | `src/components/FactTimeFields.jsx:6` factTimeMode<br/>`src/components/FactTimeFields.jsx:11` isFactIntervalValid<br/>`src/components/FactTimeFields.jsx:23` FactTimeFields<br/>`src/features/entityCreation/components/CreateFactForm.jsx:8` CreateFactForm<br/>`src/features/entityTicket/TicketForm.jsx:12` DETAIL_FIELDS<br/>`src/features/entityTicket/TicketForm.jsx:50` TicketForm<br/>`src/pages/EntityCreatePage.jsx:27` EntityCreatePage<br/>`src-tauri/src/hasm/definitions/fact.rs:14` Fact<br/>`src-tauri/src/hasm/definitions/fact.rs:32` timestamp<br/>`src-tauri/src/hasm/definitions/fact.rs:40` verify_interval | `TC-04-INTERVAL-001`<br/>`TC-04-INTERVAL-003`<br/>`TC-04-INTERVAL-004` | `TC-04-INTERVAL-002`<br/>`TC-04-INTERVAL-005`<br/>`TC-04-INTERVAL-006` |
-| `REQ-04-RULE-030` | `src/features/entityTicket/EntityConvertDialog.jsx:11` EntityConvertDialog<br/>`src/features/hasm/api.js:174` convertEntity<br/>`src/pages/EntityDetailPage.jsx:28` EntityDetailPage<br/>`src/pages/LoadingModelPage.jsx:46` LoadingModelPage<br/>`src-tauri/src/hasm/entity_deletion_commands.rs:74` ConvertRequest<br/>`src-tauri/src/hasm/entity_deletion_commands.rs:87` ConvertResult<br/>`src-tauri/src/hasm/entity_deletion_commands.rs:97` convert_entity | `TC-NAV-CONVERT-001`<br/>`TC-04-IPC-CONVERT-001` | `TC-NAV-CONVERT-002`<br/>`TC-NAV-CONVERT-003`<br/>`TC-04-IPC-CONVERT-002`<br/>`TC-04-IPC-CONVERT-003`<br/>`TC-NAV-DELETE-004` |
+| `REQ-04-RULE-030` | `src/features/entityTicket/EntityConvertDialog.jsx:11` EntityConvertDialog<br/>`src/features/hasm/api.js:174` convertEntity<br/>`src/pages/EntityDetailPage.jsx:28` EntityDetailPage<br/>`src/pages/LoadingModelPage.jsx:48` LoadingModelPage<br/>`src-tauri/src/hasm/entity_deletion_commands.rs:74` ConvertRequest<br/>`src-tauri/src/hasm/entity_deletion_commands.rs:87` ConvertResult<br/>`src-tauri/src/hasm/entity_deletion_commands.rs:97` convert_entity | `TC-NAV-CONVERT-001`<br/>`TC-04-IPC-CONVERT-001` | `TC-NAV-CONVERT-002`<br/>`TC-NAV-CONVERT-003`<br/>`TC-04-IPC-CONVERT-002`<br/>`TC-04-IPC-CONVERT-003`<br/>`TC-NAV-DELETE-004` |
 | `REQ-04-RULE-028` | `src/features/entityTicket/EntityDeleteDialog.jsx:8` EntityDeleteDialog<br/>`src/features/entityTicket/EntityReferences.js:97` relatedLinkIds<br/>`src/features/hasm/api.js:168` deleteEntity<br/>`src-tauri/src/hasm/entity_deletion_commands.rs:17` DeleteRequest<br/>`src-tauri/src/hasm/entity_deletion_commands.rs:307` delete_entity | `TC-NAV-DELETE-001`<br/>`TC-NAV-DELETE-003`<br/>`TC-04-IPC-DELETE-001`<br/>`TC-04-IPC-DELETE-002` | `TC-NAV-DELETE-002`<br/>`TC-NAV-DELETE-004`<br/>`TC-NAV-DELETE-005`<br/>`TC-04-IPC-DELETE-003` |
 | `REQ-04-RULE-029` | `src/features/entityTicket/EntityDeleteDialog.jsx:8` EntityDeleteDialog<br/>`src/features/hasm/api.js:168` deleteEntity<br/>`src-tauri/src/hasm/entity_deletion_commands.rs:17` DeleteRequest<br/>`src-tauri/src/hasm/entity_deletion_commands.rs:44` DeleteResult<br/>`src-tauri/src/hasm/entity_deletion_commands.rs:307` delete_entity | `TC-NAV-DELETE-001`<br/>`TC-NAV-DELETE-003`<br/>`TC-04-IPC-DELETE-001`<br/>`TC-04-IPC-DELETE-002`<br/>`TC-04-IPC-DELETE-006` | `TC-NAV-DELETE-005`<br/>`TC-04-IPC-DELETE-003`<br/>`TC-04-IPC-DELETE-004`<br/>`TC-04-IPC-DELETE-005` |
 | `REQ-04-RULE-025` | `src/features/entityTicket/EntityCommitGraph.jsx:25` EntityCommitGraph<br/>`src/features/entityTicket/formatOccurrence.js:2` formatOccurrence | `TC-04-GRAPH-SEQUENTIAL-001`<br/>`TC-04-GRAPH-SEQUENTIAL-003`<br/>`TC-04-GRAPH-SEQUENTIAL-004`<br/>`TC-04-GRAPH-SEQUENTIAL-005`<br/>`TC-04-GRAPH-SEQUENTIAL-006` | `TC-04-GRAPH-SEQUENTIAL-001`<br/>`TC-04-GRAPH-SEQUENTIAL-002` |
@@ -358,7 +359,7 @@ classes, Rust `pub` items, and Tauri commands.
 | Requirement | Code references | Positive tests | Negative tests |
 | --- | --- | --- | --- |
 | `REQ-07-RULE-001` | `src/App.jsx:61` App<br/>`src/features/navigation/ProtectedRoute.jsx:20` ProtectedRoute | `TC-07-E2E-001`<br/>`TC-07-E2E-002`<br/>`TC-07-E2E-003`<br/>`TC-07-REACT-001`<br/>`TC-07-REACT-002` | `TC-07-E2E-004`<br/>`TC-07-REACT-007`<br/>`TC-07-REACT-008` |
-| `REQ-07-RULE-002` | `src/features/navigation/ProtectedRoute.jsx:20` ProtectedRoute<br/>`src/pages/SelectModelPage.jsx:33` SelectModelPage | `TC-07-E2E-001`<br/>`TC-07-E2E-002`<br/>`TC-07-REACT-003` | `TC-07-REACT-004`<br/>`TC-07-REACT-007` |
+| `REQ-07-RULE-002` | `src/features/navigation/ProtectedRoute.jsx:20` ProtectedRoute<br/>`src/pages/SelectModelPage.jsx:35` SelectModelPage | `TC-07-E2E-001`<br/>`TC-07-E2E-002`<br/>`TC-07-REACT-003` | `TC-07-REACT-004`<br/>`TC-07-REACT-007` |
 | `REQ-07-RULE-003` | `src/features/hasm/api.js:121` switchWorkspaceCleanly<br/>`src/features/navigation/GlobalNavbar.jsx:17` GlobalNavbar<br/>`src-tauri/src/hasm/model_commands.rs:92` switch_workspace_cleanly | `TC-07-E2E-005`<br/>`TC-07-RUST-002`<br/>`TC-07-RUST-003`<br/>`TC-07-RUST-004` | `TC-07-RUST-005` |
 | `REQ-07-RULE-004` | `src/features/navigation/GlobalNavbar.jsx:17` GlobalNavbar | `TC-07-REACT-005`<br/>`TC-07-REACT-011` | `TC-07-REACT-009` |
 | `REQ-07-RULE-005` | `src/features/navigation/GlobalNavbar.jsx:17` GlobalNavbar<br/>`src/features/theme/ThemeContext.jsx:11` ThemeProvider | `TC-07-E2E-006`<br/>`TC-07-REACT-006`<br/>`TC-07-REACT-013`<br/>`TC-07-REACT-016` | `TC-07-REACT-014`<br/>`TC-07-REACT-015` |
@@ -369,7 +370,7 @@ classes, Rust `pub` items, and Tauri commands.
 | `REQ-07-FUNC-102` | `src/features/navigation/ProtectedRoute.jsx:20` ProtectedRoute | `TC-07-E2E-001`<br/>`TC-07-REACT-001` | `TC-07-REACT-007` |
 | `REQ-07-FUNC-103` | `src/features/navigation/ProtectedRoute.jsx:20` ProtectedRoute | `TC-07-E2E-002`<br/>`TC-07-REACT-002` | `TC-07-REACT-008` |
 | `REQ-07-FUNC-104` | `src/features/navigation/ProtectedRoute.jsx:20` ProtectedRoute | `TC-07-E2E-002`<br/>`TC-07-REACT-002` | `TC-07-REACT-008` |
-| `REQ-07-FUNC-105` | `src/pages/LoadingModelPage.jsx:46` LoadingModelPage | `TC-07-E2E-001`<br/>`TC-07-E2E-002`<br/>`TC-07-REACT-003` | `TC-07-REACT-004` |
+| `REQ-07-FUNC-105` | `src/pages/LoadingModelPage.jsx:48` LoadingModelPage | `TC-07-E2E-001`<br/>`TC-07-E2E-002`<br/>`TC-07-REACT-003` | `TC-07-REACT-004` |
 | `REQ-07-FUNC-201` | `src/features/navigation/GlobalNavbar.jsx:17` GlobalNavbar | `TC-07-E2E-005`<br/>`TC-07-NAV-CONTRAST-001` | `TC-07-REACT-009` |
 | `REQ-07-FUNC-202` | — | `TC-07-E2E-005` | `TC-07-E2E-007` |
 | `REQ-07-FUNC-203` | `src/features/hasm/api.js:121` switchWorkspaceCleanly<br/>`src/features/navigation/GlobalNavbar.jsx:17` GlobalNavbar<br/>`src-tauri/src/hasm/model_commands.rs:92` switch_workspace_cleanly | `TC-07-E2E-005`<br/>`TC-07-RUST-002`<br/>`TC-07-RUST-003`<br/>`TC-07-RUST-004` | `TC-07-REACT-010`<br/>`TC-07-RUST-005` |
@@ -385,8 +386,8 @@ classes, Rust `pub` items, and Tauri commands.
 
 | Requirement | Code references | Positive tests | Negative tests |
 | --- | --- | --- | --- |
-| `REQ-08-001` | `src/features/hasm/api.js:35` pickWorkspaceDirectory<br/>`src/pages/SelectModelPage.jsx:33` SelectModelPage | `TC-EVL-08-E2E-001`<br/>`TC-08-E2E-001` | `TC-08-REACT-008` |
-| `REQ-08-002` | `src/features/hasm/api.js:48` createHasmWorkspace<br/>`src/pages/SelectModelPage.jsx:33` SelectModelPage<br/>`src-tauri/src/hasm/entity_creation_commands.rs:27` create_hasm_workspace<br/>`src-tauri/src/hasm/types.rs:205` WorkspacePathPayload | `TC-EVL-08-E2E-001`<br/>`TC-EVL-08-RUST-002`<br/>`TC-08-E2E-001`<br/>`TC-08-RUST-101`<br/>`TC-08-RUST-105` | `TC-08-RUST-100` |
+| `REQ-08-001` | `src/features/hasm/api.js:35` pickWorkspaceDirectory<br/>`src/pages/SelectModelPage.jsx:35` SelectModelPage | `TC-EVL-08-E2E-001`<br/>`TC-08-E2E-001` | `TC-08-REACT-008` |
+| `REQ-08-002` | `src/features/hasm/api.js:48` createHasmWorkspace<br/>`src/pages/SelectModelPage.jsx:35` SelectModelPage<br/>`src-tauri/src/hasm/entity_creation_commands.rs:27` create_hasm_workspace<br/>`src-tauri/src/hasm/types.rs:205` WorkspacePathPayload | `TC-EVL-08-E2E-001`<br/>`TC-EVL-08-RUST-002`<br/>`TC-08-E2E-001`<br/>`TC-08-RUST-101`<br/>`TC-08-RUST-105` | `TC-08-RUST-100` |
 | `REQ-08-010` | `src/features/entityCreation/components/CreatePersonForm.jsx:6` CreatePersonForm<br/>`src/features/hasm/api.js:144` createPerson<br/>`src-tauri/src/hasm/definitions/person.rs:55` verify<br/>`src-tauri/src/hasm/entity_creation_commands.rs:124` create_person<br/>`src-tauri/src/hasm/types.rs:214` CreatePersonRequest | `TC-EVL-08-E2E-002`<br/>`TC-EVL-08-RUST-001`<br/>`TC-08-RUST-102` | `TC-EVL-08-COMP-001`<br/>`TC-08-RUST-103` |
 | `REQ-08-011` | `src/features/entityCreation/components/CreateExperienceForm.jsx:10` CreateExperienceForm<br/>`src/features/hasm/api.js:150` createExperience<br/>`src-tauri/src/hasm/definitions/experience.rs:51` verify<br/>`src-tauri/src/hasm/entity_creation_commands.rs:140` create_experience<br/>`src-tauri/src/hasm/types.rs:229` CreateExperienceRequest | `TC-08-RUST-102`<br/>`TC-08-REACT-REL-001` | `TC-EVL-08-COMP-001`<br/>`TC-08-RUST-103` |
 | `REQ-08-012` | `src/features/entityCreation/components/CreateFactForm.jsx:8` CreateFactForm<br/>`src/features/hasm/api.js:156` createFact<br/>`src-tauri/src/hasm/definitions/fact.rs:73` verify<br/>`src-tauri/src/hasm/entity_creation_commands.rs:230` create_fact<br/>`src-tauri/src/hasm/types.rs:244` CreateFactRequest | `TC-08-RUST-102`<br/>`TC-08-IPC-DATE-001` | `TC-EVL-08-COMP-002`<br/>`TC-08-RUST-103` |
@@ -582,6 +583,8 @@ classes, Rust `pub` items, and Tauri commands.
 | `src/features/hasm/api.js:14` function **validateHasmMarkdownApp** | `REQ-01-FUNC-201` |
 | `src/features/hasm/api.js:132` function **verifyHasmStorage** | `REQ-02-FUNC-301` |
 | `src/features/hasm/api.js:63` function **withTimeout** | `REQ-01-RULE-005` |
+| `src/features/hasm/recentWorkspaces.js:4` function **readRecentWorkspaces** | `REQ-02-RULE-017` |
+| `src/features/hasm/recentWorkspaces.js:15` function **rememberWorkspace** | `REQ-02-RULE-017` |
 | `src/features/navigation/GlobalNavbar.jsx:17` default export **GlobalNavbar** | `REQ-07-RULE-004` `REQ-07-FUNC-201` `REQ-07-FUNC-401` `REQ-07-RULE-003` `REQ-07-FUNC-203` `REQ-07-FUNC-204` `REQ-02-RULE-016` `REQ-07-RULE-005` `REQ-07-RULE-006` `REQ-07-FUNC-301` |
 | `src/features/navigation/ProtectedRoute.jsx:20` default export **ProtectedRoute** | `REQ-07-RULE-001` `REQ-07-RULE-002` `REQ-07-FUNC-101` `REQ-07-FUNC-102` `REQ-07-FUNC-103` `REQ-07-FUNC-104` |
 | `src/features/theme/ThemeContext.jsx:11` function **ThemeProvider** | `REQ-07-RULE-005` `REQ-07-FUNC-301` |
@@ -591,7 +594,7 @@ classes, Rust `pub` items, and Tauri commands.
 | `src/pages/EntityDetailPage.jsx:28` default export **EntityDetailPage** | `REQ-04-FUNC-101` `REQ-04-FUNC-102` `REQ-04-FUNC-115` `REQ-04-FUNC-501` `REQ-04-RULE-013` `REQ-04-RULE-015` `REQ-04-RULE-020` `REQ-04-RULE-030` |
 | `src/pages/ErrorAppPage.jsx:8` default export **ErrorAppPage** | `REQ-06-RULE-001` `REQ-06-FUNC-101` `REQ-06-FUNC-102` |
 | `src/pages/ErrorModelPage.jsx:12` default export **ErrorModelPage** | `REQ-06-RULE-001` `REQ-06-FUNC-201` `REQ-06-FUNC-206` `REQ-02-RULE-016` |
-| `src/pages/LoadingModelPage.jsx:46` default export **LoadingModelPage** | `REQ-02-FUNC-101` `REQ-02-FUNC-102` `REQ-02-FUNC-104` `REQ-02-FUNC-106` `REQ-02-FUNC-201` `REQ-02-FUNC-203` `REQ-02-FUNC-204` `REQ-02-FUNC-205` `REQ-02-FUNC-302` `REQ-02-FUNC-306` `REQ-02-FUNC-407` `REQ-02-RULE-014` `REQ-02-RULE-011` `REQ-02-RULE-013` `REQ-07-FUNC-105` `REQ-04-RULE-030` |
+| `src/pages/LoadingModelPage.jsx:48` default export **LoadingModelPage** | `REQ-02-FUNC-101` `REQ-02-FUNC-102` `REQ-02-FUNC-104` `REQ-02-FUNC-106` `REQ-02-FUNC-201` `REQ-02-FUNC-203` `REQ-02-FUNC-204` `REQ-02-FUNC-205` `REQ-02-FUNC-302` `REQ-02-FUNC-306` `REQ-02-FUNC-407` `REQ-02-RULE-014` `REQ-02-RULE-017` `REQ-02-RULE-011` `REQ-02-RULE-013` `REQ-07-FUNC-105` `REQ-04-RULE-030` |
 | `src/pages/ModelInitializationPage.jsx:17` default export **ModelInitializationPage** | `REQ-08-015` `REQ-02-FUNC-306` |
-| `src/pages/SelectModelPage.jsx:33` default export **SelectModelPage** | `REQ-01-FUNC-503` `REQ-01-FUNC-504` `REQ-01-FUNC-505` `REQ-01-FUNC-506` `REQ-01-FUNC-508` `REQ-01-FUNC-509` `REQ-01-FUNC-510` `REQ-01-FUNC-512` `REQ-01-FUNC-601` `REQ-01-FUNC-602` `REQ-02-RULE-012` `REQ-02-RULE-016` `REQ-07-RULE-002` `REQ-08-001` `REQ-08-002` |
+| `src/pages/SelectModelPage.jsx:35` default export **SelectModelPage** | `REQ-01-FUNC-503` `REQ-01-FUNC-504` `REQ-01-FUNC-505` `REQ-01-FUNC-506` `REQ-01-FUNC-508` `REQ-01-FUNC-509` `REQ-01-FUNC-510` `REQ-01-FUNC-512` `REQ-01-FUNC-601` `REQ-01-FUNC-602` `REQ-02-RULE-012` `REQ-02-RULE-016` `REQ-02-RULE-017` `REQ-07-RULE-002` `REQ-08-001` `REQ-08-002` |
 | `src/pages/VisualizerPage.jsx:87` default export **VisualizerPage** | `REQ-03-RULE-014` `REQ-03-RULE-009` `REQ-03-FUNC-101` `REQ-03-FUNC-102` `REQ-03-FUNC-103` `REQ-03-FUNC-104` `REQ-03-FUNC-106` `REQ-03-FUNC-107` `REQ-03-RULE-018` `REQ-03-FUNC-201` `REQ-03-FUNC-202` `REQ-03-FUNC-203` `REQ-03-FUNC-302` `REQ-03-FUNC-513` `REQ-03-RULE-021` `REQ-08-014` |

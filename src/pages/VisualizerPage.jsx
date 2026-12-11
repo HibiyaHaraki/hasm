@@ -250,6 +250,7 @@ function VisualizerPage() {
           ) : null}
           {renderState.warning ? <p className="graph-warning">{renderState.warning}</p> : null}
           {renderState.notice ? <p className="graph-notice">{renderState.notice}</p> : null}
+          {state?.historyWarning ? <p className="graph-notice" role="alert">{state.historyWarning}</p> : null}
         </>
       )}
     />

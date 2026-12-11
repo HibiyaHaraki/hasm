@@ -20,6 +20,10 @@ EXPERIENCE, FACT and LINK tickets support confirmed deletion with relationship
 choices and recoverable content archives, followed by SEQ-02 re-verification.
 PERSON deletion is not offered. See [SEQ-04 deletion](./13-SEQ-04_Entity_Editing.md#confirmed-deletion-and-archive).
 
+The selection page offers previously verified workspace paths. Returning from an
+edit to the same visualization re-verifies with only a loading indicator, then
+opens the updated graph automatically; first opens retain explicit continuation.
+
 FACT and EXPERIENCE tickets also offer confirmed conversion between these types.
 Keeping the original creates a new UUID; archiving it preserves the UUID, original
 content/metadata and LINK connections. Dependent or directly owned EXPERIENCEs

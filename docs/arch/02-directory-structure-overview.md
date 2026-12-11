@@ -379,12 +379,12 @@ hasm-desktop/
   * Directs flow to `/select` if no CLI path provided, or `/loading-model` if valid path present ([SEQ-01](./10-SEQ-01_AppLaunch_AppValidation.md)).
   * Navigates to `/error-app` on boot failure ([SEQ-06](./15-SEQ-06_Error_Fallback.md)).
 * **`SelectModelPage.jsx` (`/select`)**
-  * Form input & native folder picker for selecting workspace directory.
+  * Form input, persisted verified workspace candidates, and native folder picker for selecting a workspace directory. `features/hasm/recentWorkspaces.js` owns history storage.
   * Runs debounced `validateHasmFolderPath(inputPath)`.
   * Displays Toast popup if navigated via `location.state.redirectReason` and clears state ([SEQ-07](./16-SEQ-07_Others.md)).
   * Submits path to navigate to `/loading-model` ([SEQ-01](./10-SEQ-01_AppLaunch_AppValidation.md)).
 * **`LoadingModelPage.jsx` (`/loading-model`)**
-  * Defaults to a four-stage stepper. Show detail expands all bars, including folder synchronization and separate PERSON/EXPERIENCE/FACT/LINK loads. Completed progress is retained; verified populated models wait for Go to visualization.
+  * Initial opens show a four-stage stepper and optional detail bars. Same-model visualizer returns show only a loading indicator and navigate automatically after re-verification.
   * Displays Info Toast popup if navigated via `location.state.redirectReason` and clears state ([SEQ-07](./16-SEQ-07_Others.md)).
   * Executes `checkWorkspaceLock(path)`. Renders toast on stale lock auto-recovery.
   * Executes `loadHasmModelDb(path)` monitored by 10,000ms Watchdog Timer.

@@ -61,7 +61,7 @@ This matrix defines the strict evaluation rules executed by `<ProtectedRoute>` w
 * **[REQ-07-FUNC-102] Unloaded Model Redirection Payload:** Upon interception under `REQ-07-FUNC-101`, `<ProtectedRoute>` MUST supply `redirectReason = "HASMモデルが選択されていません。先にワークスペースを選択してください。"` and `redirectType = "warning"` in `location.state`.
 * **[REQ-07-FUNC-103] Unverified Model Guard Interception:** If a user requests a protected route requiring verification when `isVerified` is `false`, `<ProtectedRoute>` MUST navigate to `/loading-model` with `state = { returnTo: location.pathname }`.
 * **[REQ-07-FUNC-104] Unverified Model Redirection Payload:** Upon interception under `REQ-07-FUNC-103`, `<ProtectedRoute>` MUST supply `redirectReason = "Reloading and verifying the workspace before returning to visualization."` and `redirectType = "info"` in `location.state`.
-* **[REQ-07-FUNC-105] Redirection Notice & State Clearance:** Destination pages receiving `redirectReason` MUST display the reason and clear it from router state. `LoadingModelPage` MUST preserve the workspace context, show the reason only while loading, and keep it independent of lock notices.
+* **[REQ-07-FUNC-105] Redirection Notice & State Clearance:** Destination pages receiving `redirectReason` MUST display the reason and clear it from router state. `LoadingModelPage` preserves workspace context and clears the reason; same-model visualizer returns display only an accessible loading indicator instead of the reason.
 
 ### Chapter 2: Global Navigation & Clean Workspace Switching
 

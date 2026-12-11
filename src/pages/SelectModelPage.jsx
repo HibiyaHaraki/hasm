@@ -10,6 +10,7 @@ import {
   withTimeout,
 } from "../features/hasm/api";
 import { createLogger } from "../hasm_logger/src/react/logger.js";
+import { readRecentWorkspaces } from "../features/hasm/recentWorkspaces";
 import { Button, Container, Form, InputGroup } from "react-bootstrap";
 import "./PanelCard.css";
 import "./SelectModelPage.css";
@@ -28,6 +29,7 @@ function normalizeWorkspacePath(value) {
 // [REQ-01-FUNC-506][REQ-01-FUNC-508][REQ-01-FUNC-509] Enables/disables Open and shows inline warnings by validation state.
 // [REQ-01-FUNC-510][REQ-01-FUNC-512][REQ-01-FUNC-601][REQ-01-FUNC-602] Captures the quote-normalized path and transfers it to /loading-model.
 // [REQ-02-RULE-012][REQ-02-RULE-016] Browse and temporary tutorial workspace actions.
+// [REQ-02-RULE-017] Previously verified workspace candidates use the same path validation.
 // [REQ-07-RULE-002] Displays redirectReason from router state and clears it to prevent duplicate notices.
 // Create New HASM uses the native save dialog and workspace scaffolding (REQ-08-001 / REQ-08-002).
 function SelectModelPage() {
@@ -40,6 +42,8 @@ function SelectModelPage() {
   const [browsing, setBrowsing] = useState(false);
   const [showTutorial, setShowTutorial] = useState(false);
   const [tutorialLoading, setTutorialLoading] = useState(false);
+  const [recentPaths, setRecentPaths] = useState([]);
+  const [historyError, setHistoryError] = useState("");
   const tutorialRef = useRef(false);
   const mountedRef = useRef(false);
   const browsingRef = useRef(false);
@@ -48,6 +52,15 @@ function SelectModelPage() {
   useEffect(() => {
     mountedRef.current = true;
     return () => { mountedRef.current = false; };
+  }, []);
+
+  useEffect(() => {
+    try {
+      setRecentPaths(readRecentWorkspaces());
+    } catch (error) {
+      logger.error("[SEQ-MD-02][SELECT] recent workspace history unavailable", error);
+      setHistoryError("Could not read recent workspace history.");
+    }
   }, []);
 
   useEffect(() => {
@@ -180,6 +193,21 @@ function SelectModelPage() {
         <h1>Open a workspace</h1>
         <p className="selection-copy">Enter or browse for a HASM workspace folder, including folders ending in .hasm.</p>
         <Form onSubmit={submit} noValidate>
+          {recentPaths.length > 0 ? (
+            <Form.Group controlId="recent-workspace" className="mb-3">
+              <Form.Label>Previously opened workspaces</Form.Label>
+              <Form.Select value="" onChange={(event) => {
+                if (event.target.value !== inputPath) {
+                  setValidation({ status: "idle", message: "" });
+                  setInputPath(event.target.value);
+                }
+              }}>
+                <option value="" disabled>Select a workspace</option>
+                {recentPaths.map((path) => <option key={path} value={path}>{path}</option>)}
+              </Form.Select>
+            </Form.Group>
+          ) : null}
+          {historyError ? <p role="alert">{historyError}</p> : null}
           <Form.Group controlId="workspace-path" className="mb-2">
             <Form.Label>Workspace folder</Form.Label>
             <InputGroup>

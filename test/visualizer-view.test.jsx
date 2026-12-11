@@ -263,7 +263,6 @@ it("TC-03-VIEW-005 retains view settings through save re-verification guard", as
       <Route path="/visualizer" element={<VisualizerPage />} />
     </Route><Route path="/loading-model" element={<LoadingModelPage />} /></Routes>
   </MemoryRouter>);
-  fireEvent.click(await screen.findByRole("button", { name: "Go to visualization" }));
   expect(await screen.findByLabelText("Time scale")).toHaveValue("Logarithmic");
   expect(screen.getByLabelText("Z scale")).toHaveValue("1.4");
   fireEvent.click(screen.getByRole("button", { name: /^Scope:/ }));
