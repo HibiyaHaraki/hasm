@@ -28,7 +28,7 @@ classes, Rust `pub` items, and Tauri commands.
 | `REQ-01-DATA-001` | `src-tauri/src/hasm/types.rs:14` AppValidationError | `TC-01-RUST-001` | `TC-01-RUST-015` |
 | `REQ-01-DATA-002` | `src-tauri/src/hasm/types.rs:22` AppVersionResponse | `TC-01-RUST-001` | `TC-01-RUST-015` |
 | `REQ-01-DATA-003` | `src/features/hasm/api.js:30` completeAppLaunch<br/>`src-tauri/src/hasm/splash_commands.rs:86` complete_app_launch<br/>`src-tauri/src/hasm/splash_commands.rs:123` show_main_window | `TC-01-IPC-002`<br/>`TC-01-RUST-013` | `TC-01-RUST-020` |
-| `REQ-01-FUNC-001` | `src-tauri/src/lib.rs:20` run | `TC-01-E2E-010`<br/>`TC-01-RUST-022` | `TC-01-RUST-023` |
+| `REQ-01-FUNC-001` | `src-tauri/src/lib.rs:20` run | `TC-01-E2E-001`<br/>`TC-01-E2E-010`<br/>`TC-01-RUST-022` | `TC-01-RUST-023` |
 | `REQ-01-FUNC-002` | `src/features/hasm/api.js:30` completeAppLaunch<br/>`src/pages/AppBootGatePage.jsx:36` AppBootGatePage | `TC-01-REACT-015`<br/>`TC-01-IPC-002` | `TC-01-REACT-016` |
 | `REQ-01-FUNC-003` | `src-tauri/src/hasm/splash_commands.rs:24` SplashState<br/>`src-tauri/src/hasm/splash_commands.rs:31` new<br/>`src-tauri/src/hasm/splash_commands.rs:52` remaining_splash_delay<br/>`src-tauri/src/hasm/splash_commands.rs:86` complete_app_launch<br/>`src-tauri/src/hasm/splash_commands.rs:123` show_main_window | `TC-01-E2E-010`<br/>`TC-01-RUST-011`<br/>`TC-01-RUST-012`<br/>`TC-01-RUST-013`<br/>`TC-01-RUST-014` | `TC-01-RUST-018` |
 | `REQ-01-FUNC-004` | `src-tauri/src/hasm/splash_commands.rs:24` SplashState<br/>`src-tauri/src/hasm/splash_commands.rs:86` complete_app_launch | `TC-01-RUST-012`<br/>`TC-01-RUST-013` | `TC-01-RUST-018` |

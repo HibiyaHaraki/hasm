@@ -2,8 +2,8 @@
 //!
 //! Verifies `tauri.conf.json`, the configuration Tauri uses to create the windows at
 //! launch: the `splashscreen` window must load the `hasm_logo` HASM splash bundle
-//! while the `main` window starts hidden, and the `hasm_markdown` splash variant
-//! must never be referenced.
+//! while the `main` window starts hidden and maximized, and the `hasm_markdown`
+//! splash variant must never be referenced.
 
 use serde_json::Value;
 use std::path::Path;
@@ -17,7 +17,7 @@ fn load_windows() -> Vec<Value> {
 
 // TC-01-RUST-022 [REQ-01-FUNC-001] Positive: launch opens the `splashscreen` window on
 // the generated HASM splash bundle (`splash/sprash_animation.html`) while the `main`
-// window is created hidden.
+// window is created hidden and configured to open maximized after handoff.
 #[test]
 fn eval01_splash_window_configuration_matches_launch_contract() {
     let windows = load_windows();
@@ -27,6 +27,11 @@ fn eval01_splash_window_configuration_matches_launch_contract() {
         .find(|w| w["label"] == "main")
         .expect("main window must be configured");
     assert_eq!(main["visible"], Value::Bool(false), "main window must start hidden");
+    assert_eq!(
+        main["maximized"],
+        Value::Bool(true),
+        "main window must open maximized to the display size"
+    );
 
     let splash = windows
         .iter()
@@ -40,8 +45,8 @@ fn eval01_splash_window_configuration_matches_launch_contract() {
 }
 
 // TC-01-RUST-023 [REQ-01-FUNC-001] Negative (reject): no launch window may reference
-// the `hasm_markdown` splash variant, and no extra pre-boot window may be visible
-// besides the splash screen.
+// the `hasm_markdown` splash variant, no extra pre-boot window may be visible
+// besides the splash screen, and the main window must not use fullscreen mode.
 #[test]
 fn eval01_splash_configuration_rejects_markdown_variant() {
     let windows = load_windows();
@@ -60,6 +65,13 @@ fn eval01_splash_configuration_rejects_markdown_variant() {
                 Value::Bool(false),
                 "window {:?} must start hidden",
                 window["label"]
+            );
+        }
+        if window["label"] == "main" {
+            assert_ne!(
+                window["fullscreen"],
+                Value::Bool(true),
+                "main window must maximize without entering fullscreen mode"
             );
         }
     }

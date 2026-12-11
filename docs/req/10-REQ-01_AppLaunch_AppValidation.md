@@ -51,7 +51,7 @@ pub struct AppVersionResponse {
 
 ### Step 0: Launch Splash Screen
 
-* **[REQ-01-FUNC-001] Splash Window At Launch:** Tauri MUST open the `splashscreen` window with the `hasm_logo` HASM splash bundle (`splash/sprash_animation.html`) at launch, while the `main` window is created hidden. The `hasm_markdown` splash variant MUST NOT be used or modified.
+* **[REQ-01-FUNC-001] Splash Window At Launch:** Tauri MUST open the `splashscreen` window with the `hasm_logo` HASM splash bundle (`splash/sprash_animation.html`) at launch, while the `main` window is created hidden and configured to open maximized (filling the available display area, not fullscreen) when shown after handoff. The `hasm_markdown` splash variant MUST NOT be used or modified.
 * **[REQ-01-FUNC-002] Boot Completion Report:** React MUST invoke `complete_app_launch` exactly once per boot when navigating to `/select`, `/loading-model`, or `/error-app`. A failed report MUST be logged and MUST NOT block navigation.
 * **[REQ-01-FUNC-003] Minimum Splash Duration:** Rust MUST show and focus `main` and close `splashscreen` only after at least **5,000ms** have elapsed since process launch; when boot completes earlier, the handoff MUST be delayed by the remaining time.
 * **[REQ-01-FUNC-004] Single Handoff:** Repeated completion reports MUST be ignored after the first handoff is scheduled.
