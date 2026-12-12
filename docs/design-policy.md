@@ -5,6 +5,15 @@ workspace selection, model initialization, entity creation, entity detail
 editing, and searchable entity pickers. It supplements the application-wide
 theme and accessibility guidance.
 
+## Icon-first navigation
+
+- Use the HASM brand mark in page and navigation chrome before repeated brand text.
+- Use canonical entity marks for PERSON, EXPERIENCE, FACT, and LINK surfaces.
+- Hide redundant visible labels only when the icon is unambiguous and an accessible
+  name or tooltip supplies the complete meaning.
+- Preserve labels and instructions when they explain an action or state that the
+  user cannot infer from an icon alone.
+
 ## Form hierarchy
 
 - Keep the existing HASM Gothic/sans-serif UI typeface and theme variables.

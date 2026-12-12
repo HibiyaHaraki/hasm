@@ -168,8 +168,7 @@ function EntityCreatePage() {
   return (
     <Container as="main" fluid className="panel-layout d-flex align-items-center justify-content-center">
       <section className="panel-card panel-card--wide">
-        <h1>Create New Entity</h1>
-        <p className="selection-copy">A default Markdown description is created automatically. Edit it in HASM Markdown after creation.</p>
+        <h1><img className="entity-page-logo" src="./src/icons/hasm_favicon.png" alt="" />Create New Entity</h1>
 
         <div className="entity-type-row d-flex flex-wrap gap-2" role="tablist" aria-label="Entity creation type">
           {ENTITY_TYPES.map((type) => (
