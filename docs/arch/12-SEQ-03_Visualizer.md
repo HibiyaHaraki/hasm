@@ -143,7 +143,9 @@ above the filtered options. The same design is reused by creation and ticket
 relationship selectors. An empty
 search displays every EXPERIENCE allowed by the PERSON scope; a trimmed,
 case-insensitive title query filters the list. Selected titles remain visible
-as removable badges while searches change. Scope IDs and layout IPC remain
+as removable badges while searches change. EXPERIENCE badges include the
+decorative, text-colored canonical EXPERIENCE mark; the shared FACT picker does
+not use this mark. Scope IDs and layout IPC remain
 unchanged. Escape first closes the search list, then closes the scope panel.
 
 SequentialIndex rendering deduplicates FACT projections by UUID and XY EXPERIENCE
@@ -155,7 +157,8 @@ position, in both 2D and 3D. Table badges name the representative direct EXPERIE
 before the FACT title on the same line, separated by a space. The host supplies
 EXPERIENCE ticket URLs; badge activation selects that EXPERIENCE through the
 existing snapshot-preserving navigation callback, not the surrounding FACT row.
-Badges share the branch color, derive contrast-safe text,
+Badges show the decorative EXPERIENCE mark in their contrast-safe text color,
+share the branch color,
 replace the table's redundant color-only dot without changing graph markers,
 and scale within the existing synchronized row height. Detail graphs reuse the
 same badge component without changing entity selection or serialized shapes.

@@ -17,6 +17,7 @@ Automated React and IPC coverage for this specification runs through `npm run te
 | `TC-08-ICON-001` | `REQ-03-RULE-023` | Positive (Host) | `test/seq08.test.jsx`: creation controls use icon-only type labels and retain accessible names and switching. |
 | `TC-03-ICON-003` | `REQ-03-RULE-023` | Positive (Independent Host Build) | `test/entity-icons.test.js`: a temporary host containing only the visualizer, its nested logo assets and sibling dependencies builds the real component and all four icons. |
 | `TC-03-ICON-004` | `REQ-03-RULE-023` | Positive (Independent Graph) | `test/visualizer-view.test.jsx`: the standalone sample renders an interactive 2D graph using the JavaScript layout without Tauri. |
+| `TC-03-ICON-005` | `REQ-03-RULE-023` | Positive and Negative (3D Badge) | `test/visualizer-view.test.jsx`: a FACT tooltip shows the decorative EXPERIENCE mark for its matching line, and no badge when no EXPERIENCE matches. |
 
 ### Interval FACT endpoints
 
@@ -247,8 +248,8 @@ Run `npm run test:eval-03` for `test/visualizer-view.test.jsx`:
 | Test ID | Trace Requirement ID | Test Type | Expected result |
 | --- | --- | --- | --- |
 | `TC-03-VIEW-001` | `REQ-03-RULE-020`, `REQ-03-RULE-011`, `REQ-03-RULE-014`, `REQ-03-FUNC-302` | Negative (Standalone Renderer) | Repeated same-line projections render once, with direct precedence and the ancestor reflection retained as a distinct hollow marker; the shared renderer invoked without a selection callback renders noninteractive labels with no click navigation. |
-| `TC-03-VIEW-002` | `REQ-03-FUNC-201` | Positive (Filter Retention) | Real layout invokes retain filters through graph-ticket-return without resetting controls. |
-| `TC-03-VIEW-003` | `REQ-03-RULE-009` | Positive (Badge Colors) | Hover shows one exact-line EXPERIENCE badge with matching branch color; FACT table uses an inline direct EXPERIENCE name badge followed by a space and title, without a color-only dot, while graph circles remain. |
+| `TC-03-VIEW-002` | `REQ-03-FUNC-201`, `REQ-03-RULE-023` | Positive (Filter Retention) | Real layout invokes retain filters through graph-ticket-return without resetting controls; selected EXPERIENCE scope badges display the decorative mark. |
+| `TC-03-VIEW-003` | `REQ-03-RULE-009`, `REQ-03-RULE-023` | Positive (Badge Colors) | Hover shows one exact-line EXPERIENCE badge with matching branch color and decorative mark; FACT table uses an inline direct EXPERIENCE name badge with the mark followed by a space and title, without a color-only dot, while graph circles remain. |
 | `TC-03-VIEW-006` | `REQ-03-FUNC-302` | Positive (Badge Navigation) | EXPERIENCE table badge opens its EXPERIENCE rather than the containing FACT and preserves workspace context and view state on return. |
 | `TC-03-VIEW-004` | `REQ-03-RULE-014`, `REQ-03-FUNC-304` | Positive (Camera Restore) | 3D mode and camera snapshot restore through ticket return via the shared renderer's view-state contract. |
 | `TC-03-VIEW-005` | `REQ-03-RULE-001`, `REQ-03-FUNC-103` | Positive (Guard Round Trip) | Verification guard routes to `/loading-model` with `returnTo`, and model reload returns to the visualizer retaining view filters and EXPERIENCE scope. |

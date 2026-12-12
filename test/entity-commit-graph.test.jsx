@@ -118,6 +118,7 @@ describe("Entity graph GUI and real IPC wrapper", () => {
     expect(table.querySelectorAll("strong")).toHaveLength(1);
     expect(table.querySelector("strong")).toHaveTextContent("focus");
     expect(table.querySelector(".HasmVisualizer_ExperienceBadge")).toHaveClass("HasmVisualizer_ExperienceBadgeInline");
+    expect(table.querySelector(".HasmVisualizer_ExperienceBadge .HasmEntityIcon_EXPERIENCE")).toHaveAttribute("aria-hidden", "true");
     expect(table.querySelector(".HasmVisualizer_ExperienceBadge").nextSibling.textContent).toBe(" ");
     expect(table.querySelector('a[aria-current="page"]')).toHaveAttribute("href", "/entity-detail/FACT/focus");
     expect(rendererSpy.mock.calls.at(-1)[7]).toMatchObject({

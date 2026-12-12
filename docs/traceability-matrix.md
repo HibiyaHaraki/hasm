@@ -9,7 +9,7 @@ Code locations come from `[REQ-...]` comment tags on exported functions,
 classes, Rust `pub` items, and Tauri commands.
 
 - Requirements: **357**
-- Test cases: **585**
+- Test cases: **586**
 - Tagged code items: **191 / 191**
 
 ## docs/req/10-REQ-01_AppLaunch_AppValidation.md
@@ -144,7 +144,7 @@ classes, Rust `pub` items, and Tauri commands.
 
 | Requirement | Code references | Positive tests | Negative tests |
 | --- | --- | --- | --- |
-| `REQ-03-RULE-023` | `src/pages/EntityCreatePage.jsx:28` EntityCreatePage | `TC-03-ICON-001`<br/>`TC-08-ICON-001`<br/>`TC-03-ICON-003`<br/>`TC-03-ICON-004` | `TC-03-ICON-002` |
+| `REQ-03-RULE-023` | `src/pages/EntityCreatePage.jsx:28` EntityCreatePage | `TC-03-ICON-001`<br/>`TC-08-ICON-001`<br/>`TC-03-ICON-003`<br/>`TC-03-ICON-004`<br/>`TC-03-ICON-005`<br/>`TC-03-VIEW-002`<br/>`TC-03-VIEW-003`<br/>`TC-08-IPC-DESIGN-001` | `TC-03-ICON-002` |
 | `REQ-03-RULE-022` | `src/features/entityTicket/EntityCommitGraph.jsx:27` EntityCommitGraph<br/>`src-tauri/src/hasm/definitions/fact.rs:32` timestamp<br/>`src-tauri/src/hasm/visualizer_commands.rs:19` compute_visualizer_layout | `TC-03-INTERVAL-001`<br/>`TC-03-INTERVAL-003`<br/>`TC-03-INTERVAL-005` | `TC-03-INTERVAL-002`<br/>`TC-03-INTERVAL-004` |
 | `REQ-03-RULE-021` | `src/pages/VisualizerPage.jsx:87` VisualizerPage | `TC-03-TOUR-001`<br/>`TC-NAV-TOUR-001` | `TC-03-TOUR-002` |
 | `REQ-03-RULE-020` | — | `TC-03-VIEW-007` | `TC-03-VIEW-001` |

@@ -211,6 +211,8 @@ it("TC-03-VIEW-002 retains scope, time scale and Z scale through graph-ticket-re
   const scope = screen.getByLabelText("EXPERIENCE scope");
   fireEvent.focus(scope);
   fireEvent.click(screen.getByRole("option", { name: "Research" }));
+  const scopeBadge = screen.getByRole("button", { name: "Remove Research" }).closest(".badge");
+  expect(scopeBadge.querySelector(".HasmEntityIcon_EXPERIENCE")).toHaveAttribute("aria-hidden", "true");
   fireEvent.change(screen.getByLabelText("Time scale"), { target: { value: "Logarithmic" } });
   fireEvent.change(screen.getByLabelText("Z scale"), { target: { value: "1.7" } });
   await waitFor(() => expect(bridge.invoke).toHaveBeenLastCalledWith("compute_visualizer_layout", {
@@ -292,6 +294,7 @@ it("TC-03-VIEW-003 shows exactly the hovered EXPERIENCE badge and its line color
     const badge = tooltip.querySelector(".HasmVisualizer_ExperienceBadge");
     expect(tooltip.querySelectorAll(".HasmVisualizer_ExperienceBadge")).toHaveLength(1);
     expect(badge).toHaveTextContent(nodes[i].isDirectFact ? "Research" : "Life");
+    expect(badge.querySelector(".HasmEntityIcon_EXPERIENCE")).toHaveAttribute("aria-hidden", "true");
     const color = colors.trunkColorByPositionKey.get(positionKey(nodes[i].x, nodes[i].y));
     const probe = document.createElement("span");
     probe.style.backgroundColor = color;
@@ -300,11 +303,34 @@ it("TC-03-VIEW-003 shows exactly the hovered EXPERIENCE badge and its line color
   }
   const table = container.querySelector(".HasmVisualizer_FactTable");
   expect(table.querySelector(".HasmVisualizer_ExperienceBadge")).toHaveTextContent("Research");
+  expect(table.querySelector(".HasmVisualizer_ExperienceBadge .HasmEntityIcon_EXPERIENCE")).toHaveAttribute("aria-hidden", "true");
   expect(table.querySelector(".HasmVisualizer_ExperienceBadge")).toHaveClass("HasmVisualizer_ExperienceBadgeInline");
   expect(table.querySelector(".HasmVisualizer_ExperienceBadge").nextSibling.textContent).toBe(" ");
   expect(table.querySelector(".HasmVisualizer_FactDot")).toBeNull();
   expect(container.querySelectorAll("circle")).toHaveLength(2);
   expect(within(table).getByText("Paper")).toBeInTheDocument();
+});
+
+it("TC-03-ICON-005 shows the EXPERIENCE logo in 3D FACT badges only when an experience matches", async () => {
+  let hover;
+  vi.spyOn(renderer3D, "createCommitGraph").mockImplementation((_, __, ___, ____, onHover) => {
+    hover = onHover;
+    return () => {};
+  });
+  const payload = computeVisualizerLayoutJS(model, { timeScaleMode: "SequentialIndex" });
+  payload.nodes3d.forEach((node) => {
+    if (node.entityType === "EXPERIENCE" && node.id === "child") node.label = "Research";
+  });
+  const { container } = render(<HasmVisualizerComponent model={model} computeLayout={() => payload} />);
+  fireEvent.click(screen.getByRole("button", { name: "3D" }));
+  await waitFor(() => expect(hover).toBeTypeOf("function"));
+  const fact = payload.nodes3d.find((node) => node.entityType === "FACT" && node.isDirectFact);
+  act(() => hover(fact, { clientX: 5, clientY: 5 }));
+  const badge = container.querySelector(".HasmVisualizer_Tooltip .HasmVisualizer_ExperienceBadge");
+  expect(badge).toHaveTextContent("Research");
+  expect(badge.querySelector(".HasmEntityIcon_EXPERIENCE")).toHaveAttribute("aria-hidden", "true");
+  act(() => hover({ ...fact, x: 9999, y: 9999 }, { clientX: 5, clientY: 5 }));
+  expect(container.querySelector(".HasmVisualizer_Tooltip .HasmVisualizer_ExperienceBadge")).toBeNull();
 });
 
 it("TC-03-VIEW-OWNER-001 shows inherited names on the real 2D trunk tooltip", async () => {

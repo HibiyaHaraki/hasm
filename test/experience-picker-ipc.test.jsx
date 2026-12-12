@@ -41,6 +41,11 @@ describe("EXPERIENCE picker IPC", () => {
     fireEvent.click(choices[1]);
     const badges = field.closest(".experience-multi-field").querySelectorAll(".badge");
     expect(badges).toHaveLength(2);
+    badges.forEach((badge) => {
+      const icon = badge.querySelector(".HasmEntityIcon_EXPERIENCE");
+      if (label === "Belonging FACT") expect(icon).toBeNull();
+      else expect(icon).toHaveAttribute("aria-hidden", "true");
+    });
     expect(within(badges[0]).getByRole("button", { name: /^Remove / })).toBeInTheDocument();
     fireEvent.keyDown(choices[1], { key: "Escape" });
     expect(screen.queryByRole("listbox", { name: label })).not.toBeInTheDocument();
