@@ -17,7 +17,8 @@ describe("Date calendar IPC", () => {
       <Routes><Route path="/entity-create" element={<EntityCreatePage />} /><Route path="/visualizer" element={<div>Done</div>} /></Routes>
     </MemoryRouter>);
     fireEvent.click(screen.getByRole("button", { name: "FACT" }));
-    fireEvent.change(screen.getByLabelText("Timing"), { target: { value: "interval" } });
+    expect(screen.queryByRole("combobox", { name: "Timing" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("switch", { name: "Timing: Instant" }));
     expect(screen.getByLabelText("Start date")).toHaveAttribute("type", "date");
     expect(screen.getByLabelText("End date")).toHaveAttribute("type", "date");
     fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2024-02-29" } });
@@ -81,7 +82,7 @@ describe("Date calendar IPC", () => {
       <Routes><Route path="/entity-create" element={<EntityCreatePage />} /><Route path="/visualizer" element={<div>Done</div>} /></Routes>
     </MemoryRouter>);
     fireEvent.click(screen.getByRole("button", { name: "FACT" }));
-    expect(screen.getByLabelText("Timing")).toHaveValue("instant");
+    expect(screen.getByRole("switch", { name: "Timing: Instant" })).not.toBeChecked();
     expect(screen.getByLabelText("End date")).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2026-11-01" } });
     expect(screen.getByLabelText("End date")).toHaveValue("2026-11-01");
@@ -98,7 +99,8 @@ describe("Date calendar IPC", () => {
       <EntityCreatePage />
     </MemoryRouter>);
     fireEvent.click(screen.getByRole("button", { name: "FACT" }));
-    fireEvent.change(screen.getByLabelText("Timing"), { target: { value: "interval" } });
+    expect(screen.queryByRole("combobox", { name: "Timing" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("switch", { name: "Timing: Instant" }));
     expect(screen.getByLabelText("End date")).toBeEnabled();
     for (const end of ["", "2026-10-01", "2026-11-01"]) {
       fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2026-11-01" } });
@@ -120,9 +122,9 @@ describe("Date calendar IPC", () => {
       <Routes><Route path="/entity-detail/:entityType/:entityId" element={<EntityDetailPage />} /></Routes>
     </MemoryRouter>);
     fireEvent.click(await screen.findByRole("button", { name: "Edit details" }));
-    expect(screen.getByLabelText("Timing")).toHaveValue("interval");
+    expect(screen.getByRole("switch", { name: "Timing: Interval" })).toBeChecked();
     expect(screen.getByLabelText("End date")).toBeEnabled();
-    fireEvent.change(screen.getByLabelText("Timing"), { target: { value: "instant" } });
+    fireEvent.click(screen.getByRole("switch", { name: "Timing: Interval" }));
     expect(screen.getByLabelText("End date")).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2026-11-02" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -147,7 +149,7 @@ describe("Date calendar IPC", () => {
     fireEvent.change(screen.getByLabelText("End date"), { target: { value: "2026-11-06" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Database is locked")).toBeInTheDocument();
-    expect(screen.getByLabelText("Timing")).toHaveValue("interval");
+    expect(screen.getByRole("switch", { name: "Timing: Interval" })).toBeChecked();
     expect(screen.getByLabelText("End date")).toHaveValue("2026-11-06");
     expect(invoke).toHaveBeenCalledWith("save_fact_detail", {
       modelRoot: "fixture.hasm", detail: expect.objectContaining({ occurredAt: detail.occurredAt, endTime: "2026-11-06T13:45:00Z" }),

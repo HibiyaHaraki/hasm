@@ -8,6 +8,7 @@ import {
   withTimeout,
 } from "../features/hasm/api";
 import { createLogger } from "../hasm_logger/src/react/logger.js";
+import { rememberWorkspace } from "../features/hasm/recentWorkspaces";
 import { Button, Container, ProgressBar } from "react-bootstrap";
 import "./PanelCard.css";
 import "./LoadingModelPage.css";
@@ -38,7 +39,8 @@ function initialSteps() {
 // [REQ-02-FUNC-201][REQ-02-FUNC-203][REQ-02-FUNC-204][REQ-02-FUNC-205][REQ-02-FUNC-302] Progress stream
 // subscriptions and the 10,000ms load/verify watchdog routing stalls to /error-model.
 // [REQ-02-FUNC-306][REQ-02-FUNC-407][REQ-02-RULE-014] Single DB load per open; explicit Go to visualization
-// after verification, retaining the verified model in route state; empty workspaces go to /initialize-model.
+// after initial verification; same-model visualizer returns continue automatically.
+// [REQ-02-RULE-017] Record successfully verified non-tutorial workspaces.
 // [REQ-02-RULE-011][REQ-02-RULE-013] Load attempt lifetime ownership plus the four-stage stepper and
 // optional nine-bar loading detail view.
 // [REQ-07-FUNC-105] Shows the redirect reason only while loading and clears it from router state.
@@ -47,6 +49,7 @@ function LoadingModelPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const path = location.state?.path;
+  const returnToVisualizer = location.state?.returnTo === "/visualizer" && Boolean(location.state?.model && path);
   const redirectReason = location.state?.redirectReason || "";
   const deletionWarning = location.state?.deletionWarning || location.state?.conversionWarning || "";
   const [state, setState] = useState(() => ({
@@ -182,6 +185,16 @@ function LoadingModelPage() {
         if (active) {
           completeStep("STORAGE_VERIFY", "Workspace storage verified.");
           stop();
+          let historyWarning = "";
+          if (path !== window.sessionStorage.getItem("hasm-tutorial-workspace")) {
+            try {
+              rememberWorkspace(path);
+            } catch (error) {
+              logger.error("[SEQ-MD-02][SELECT] could not save recent workspace history", error);
+              historyWarning = "Could not save recent workspace history.";
+              setState((current) => ({ ...current, historyWarning }));
+            }
+          }
           const totalEntities =
             (model.people?.length || 0) +
             (model.experiences?.length || 0) +
@@ -189,7 +202,7 @@ function LoadingModelPage() {
             (model.links?.length || 0);
 
           if (totalEntities === 0) {
-            navigate("/initialize-model", { replace: true, state: { path } });
+            navigate("/initialize-model", { replace: true, state: { path, ...(historyWarning ? { historyWarning } : {}) } });
             return;
           }
 
@@ -198,9 +211,16 @@ function LoadingModelPage() {
           delete resultState.redirectReason;
           delete resultState.deletionWarning;
           delete resultState.conversionWarning;
+          delete resultState.returnTo;
+          const result = { ...resultState, path, model, isVerified: true, isReadOnly: lock.isReadOnly, warnings: verification.unreferencedEntities, ...(historyWarning ? { historyWarning } : {}) };
+          if (returnToVisualizer) {
+            logger.info("[SEQ-MD-02][LOAD] returning to verified workspace visualization");
+            navigate("/visualizer", { replace: true, state: result });
+            return;
+          }
           setState((current) => ({
             ...current,
-            result: { ...resultState, path, model, isVerified: true, isReadOnly: lock.isReadOnly, warnings: verification.unreferencedEntities },
+            result,
           }));
         }
       } catch (error) {
@@ -215,6 +235,14 @@ function LoadingModelPage() {
   const verifiedWorkspaceState = { ...state.result };
   delete verifiedWorkspaceState.conversionTarget;
   delete verifiedWorkspaceState.conversionArchivePath;
+
+  if (returnToVisualizer) {
+    return (
+      <Container as="main" fluid className="panel-layout d-flex align-items-center justify-content-center">
+        <div className="model-reload-indicator" role="status" aria-label="Refreshing visualization" />
+      </Container>
+    );
+  }
 
   return (
     <Container as="main" fluid className="panel-layout d-flex align-items-center justify-content-center">
@@ -272,6 +300,7 @@ function LoadingModelPage() {
         {state.result?.path !== path && state.redirectNotice ? <p className="model-notice" role="status">{state.redirectNotice}</p> : null}
         {state.deletionWarning ? <p className="model-notice" role="alert">{state.deletionWarning}</p> : null}
         {state.notice ? <p className="model-notice">{state.notice}</p> : null}
+        {state.historyWarning ? <p role="alert">{state.historyWarning}</p> : null}
       </section>
     </Container>
   );

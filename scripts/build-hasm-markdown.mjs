@@ -9,13 +9,17 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
-const submoduleManifest = join(repoRoot, 'src-tauri', 'hasm_markdown', 'src-tauri', 'Cargo.toml');
+const submoduleRoot = join(repoRoot, 'src-tauri', 'hasm_markdown');
+const tauriCli = join(repoRoot, 'node_modules', '@tauri-apps', 'cli', 'tauri.js');
 const builtName = process.platform === 'win32' ? 'hasm_markdown.exe' : 'hasm_markdown';
 const sourceExecutable = join(repoRoot, 'src-tauri', 'hasm_markdown', 'src-tauri', 'target', 'release', builtName);
 const outputDirectory = join(repoRoot, 'src-tauri', 'binaries');
 const targetExecutable = join(outputDirectory, 'hasm_markdown.exe');
 
-execFileSync('cargo', ['build', '--manifest-path', submoduleManifest, '--release'], { stdio: 'inherit' });
+execFileSync(process.execPath, [tauriCli, 'build', '--no-bundle'], {
+  cwd: submoduleRoot,
+  stdio: 'inherit',
+});
 
 mkdirSync(outputDirectory, { recursive: true });
 copyFileSync(sourceExecutable, targetExecutable);

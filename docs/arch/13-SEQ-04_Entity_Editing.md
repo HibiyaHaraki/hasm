@@ -3,20 +3,31 @@
 This document provides the complete detailed architectural specification for loading, validating, modifying, saving, canceling, checking external file modification timestamps or file deletions on window focus, refreshing Markdown, and navigating back from an entity detail ticket (PERSON, EXPERIENCE, FACT, LINK) modeled after a JIRA Task Ticket interface.
 
 * **Diagram Location:** `3. Entity Detail Pages` (`DetailPages` / `PersonDetail`, `ExpDetail`, `FactDetail`, `LinkDetail`)
-* **Key Tauri Functions:** `load_entity_detail`, `save_entity_metadata`, `check_entity_mtime`, `reload_entity_markdown`
-* **Description:** Demonstrates loading entity metadata from Rust in-memory state, verifying Markdown via `hasm_markdown.exe` with dynamic timeouts, executing entity-level Rust domain validation before persisting metadata to `hasm.db`, invalidating Rust model verification state (`is_verified = false`), checking `mtime` differences or file deletion on window focus to highlight the refresh action with appropriate visual urgency (Amber/Red), handling missing file exceptions by routing to `/error-markdown`, providing manual Markdown reload capability, and navigating back to the Visualizer with automatic re-verification triggers.
+* **Key Tauri Functions:** `load_entity_detail`, `save_entity_metadata`, `check_entity_mtime`, `reload_entity_markdown`, `get_external_favicon`
+* **Description:** Demonstrates loading entity metadata from Rust in-memory state, verifying Markdown via `hasm_markdown.exe` with dynamic timeouts, executing entity-level Rust domain validation before persisting metadata to `hasm.db`, invalidating Rust model verification state (`is_verified = false`), checking `mtime` differences or file deletion on window focus to highlight the refresh action with appropriate visual urgency (Amber/Red), resolving same-origin favicons from bounded page-HTML and image requests, handling missing file exceptions by routing to `/error-markdown`, providing manual Markdown reload capability, and navigating back to the Visualizer with automatic re-verification triggers.
 
 ---
 
 ## 1. Data Contracts & Time Constraints
 
+### Entity type icons
+
+The host reuses the visualizer's `EntityIcon` backed by the logo submodule.
+Ticket headers and previews show a labeled type icon next to the UUID. Resolved
+references, endpoint groups, graph captions and hover labels use icons while
+unknown references retain explicit unavailable text. Creation selectors and
+localized conversion/deletion controls keep accessible names without showing
+standalone type words. Icons inherit the text color of their actual surface.
+Relationship ordering, navigation guards, IPC and stored data are unchanged.
+
 ### Instant / Interval FACT editing
 
 `FactTimeFields` is shared with SEQ-08. The draft-only mode defaults to Instant
-for legacy missing ends and equal normalized timestamps. Instant disables the
-end calendar and mirrors every start change, including the preserved ISO time/
-offset suffix. Interval enables both calendars; Save requires an end strictly
-after the start. Language changes and cancellation retain the normal ticket
+for legacy missing ends and equal normalized timestamps and is selected with an
+accessible two-state switch rather than a dropdown. Instant disables the end
+calendar and mirrors every start change, including the preserved ISO time/offset
+suffix. Interval enables both calendars; Save requires an end strictly after the
+start. Language changes and cancellation retain the normal ticket
 draft lifecycle. Reading mode adds the end only for an interval.
 
 ```mermaid
@@ -26,7 +37,7 @@ sequenceDiagram
     participant Page as EntityDetailPage
     participant IPC as save_fact_detail
     participant DB as service / SQLite
-    User->>Form: Select Instant or Interval, choose dates
+    User->>Form: Toggle Instant / Interval, choose dates
     Form->>Page: Update draft only
     User->>Page: Save Details
     Page->>Page: Instant: end = start; Interval: validate ordered bounds
@@ -610,6 +621,11 @@ Every ticket uses the shared `ExternalLinksEditor` to add, edit, remove, and ope
 multiple references. Save preserves order and full URL text; removing all rows
 sends `[]`. Cancel restores the last loaded/saved array. Save failures retain
 the user's input. Markdown refresh does not reset unsaved URL edits.
+In reading mode, the URL and its distinct **Open** action share one row. During
+editing, each row contains only the URL input and **Remove** control; a second
+URL preview is not rendered. Form sizing, icon spacing, `+ Add link`, and
+centered cross-button alignment follow the
+[shared design policy](../design-policy.md).
 
 Both frontend and backend reject non-HTTP(S), hostless, credential-bearing, or
 whitespace-containing URLs before persisting. The backend rejects malformed
@@ -617,12 +633,57 @@ stored arrays explicitly. Legacy IPC entities without the field deserialize
 with `[]`. Successful saves patch the matching entity in route model state and
 mark it unverified without reloading the package.
 
-Icons are local, theme-aware X/Google marks, a Maps pin, or a generic globe.
-Classification uses parsed hostname boundaries (not substring matching), so
-`x.com.example.org` remains generic. Icons need no remote favicon service.
-Valid references open in the OS browser with `@tauri-apps/plugin-opener`;
-opener failures are displayed. No arbitrary schemes can be opened. Icons and
-controls have accessible names; long URLs wrap within the ticket on mobile.
+External-link text is preceded by a best-effort favicon fetched through
+`get_external_favicon`. Rust requests the validated page HTML, parses a
+same-origin `rel=icon` from `<head>`, and may fall back to that origin's
+`/favicon.ico`. If direct retrieval produces no icon, Rust requests Google's
+favicon service with only the original hostname; the page path, query, fragment,
+credentials and port are not shared. Google may return a generic icon. Requests
+omit credentials and referrers, pin public DNS addresses, reject private or
+special-purpose IP ranges and cross-origin redirects, except Google's favicon
+endpoint may redirect to HTTPS `t[0-9].gstatic.com/faviconV2`. All requests cap
+redirects, time, and response bytes. Rejected or unresolvable direct targets never reach Google.
+Rust returns a bounded image data URI; absent or failed
+favicons leave the local, theme-aware X/Google marks, Maps pin, or generic globe
+in place. Classification uses parsed hostname boundaries (not substring
+matching), so `x.com.example.org` remains generic. Valid references open in
+the OS browser with `@tauri-apps/plugin-opener`; opener failures are displayed.
+No arbitrary schemes can be opened. Favicons are decorative, while link
+controls retain accessible names; long URLs wrap within the ticket on mobile.
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Ticket as ExternalLinksEditor
+    participant API as api.js
+    participant IPC as get_external_favicon
+    participant Page as External page
+    participant Icon as Same-origin icon
+    participant Google as Google favicon service
+    User->>Ticket: Open ticket containing an external URL
+    Ticket->>API: getExternalFavicon(url)
+    API->>IPC: Invoke validated URL
+    IPC->>IPC: Validate URL and pin public DNS addresses
+    IPC->>Page: Bounded GET page HTML; no referrer
+    Page-->>IPC: HTML response
+    IPC->>IPC: Parse same-origin rel=icon from head
+    opt Declared icon is usable
+        IPC->>Icon: Bounded GET declared icon
+        Icon-->>IPC: Image response
+    end
+    opt No usable declared icon
+        IPC->>Icon: Bounded GET /favicon.ico
+        Icon-->>IPC: Image response or failure
+    end
+    opt Direct lookup returned no icon
+        IPC->>Google: Bounded GET with original hostname only
+        Google-->>IPC: Redirect to permitted gstatic favicon host
+        IPC->>Google: Bounded GET image from gstatic
+        Google-->>IPC: Image response or failure
+    end
+    IPC-->>API: Data URI or None
+    API-->>Ticket: Render favicon or local site icon
+```
 
 ### 1.3 Large Package Cost Model
 

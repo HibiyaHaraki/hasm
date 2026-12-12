@@ -101,6 +101,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.resetAllMocks();
   window.sessionStorage.clear();
+  window.localStorage.removeItem("hasm-recent-workspaces");
 });
 
 describe("bounded graph-ticket navigation robustness", () => {
@@ -264,6 +265,29 @@ describe("bounded graph-ticket navigation robustness", () => {
     await flush();
     expect(screen.getByTestId("route")).toHaveTextContent("/visualizer");
   });
+
+  it("TC-NAV-RECENT-001 reopens a verified workspace candidate through real IPC wrappers", async () => {
+    const first = renderFlow("/loading-model");
+    await flush();
+    expect(screen.getByRole("button", { name: "Go to visualization" })).toBeEnabled();
+    first.unmount();
+    renderFlow("/select");
+    await flush();
+    const pathInput = screen.getByLabelText("Workspace folder");
+    fireEvent.click(pathInput);
+    fireEvent.click(screen.getByRole("option", { name: path }));
+    expect(pathInput).toHaveValue(path);
+    expect(screen.getByRole("button", { name: "Open" })).toBeDisabled();
+    await act(async () => vi.advanceTimersByTimeAsync(300));
+    expect(bridge.invoke).toHaveBeenCalledWith("validate_hasm_folder_path", { path });
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
+    await flush();
+    expect(bridge.invoke.mock.calls.filter(([name]) => name === "check_workspace_lock")).toHaveLength(2);
+    expect(bridge.invoke.mock.calls.filter(([name]) => name === "load_hasm_model_db")).toHaveLength(2);
+    expect(bridge.invoke.mock.calls.filter(([name]) => name === "verify_hasm_storage")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Go to visualization" })).toBeEnabled();
+  });
+
   it.each(["PERSON", "EXPERIENCE", "FACT", "LINK"])("TC-NAV-REF-002 opens a Details %s reference through the real load invoke", async (target) => {
     const person = { personId: "person-ada", personName: "Ada Lovelace" };
     const experience = { experienceId: "exp-life", experienceName: "Life in London" };
@@ -409,9 +433,6 @@ describe("bounded graph-ticket navigation robustness", () => {
     await flush();
     fireEvent.click(screen.getByRole("button", { name: "Back to Visualizer" }));
     await flush();
-    expect(screen.getByTestId("route")).toHaveTextContent("/loading-model");
-    fireEvent.click(screen.getByRole("button", { name: "Go to visualization" }));
-    await flush();
     expect(screen.getByTestId("route")).toHaveTextContent("/visualizer");
     expect(bridge.invoke).toHaveBeenCalledWith("save_fact_detail", { modelRoot: path, detail: { ...fact, factName: "Updated" } });
     expect(bridge.invoke.mock.calls.filter(([command]) => command === "load_hasm_model_db")).toHaveLength(1);
@@ -458,22 +479,16 @@ describe("bounded graph-ticket navigation robustness", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back to Visualizer" }));
     await flush();
     expect(screen.getByTestId("route")).toHaveTextContent("/loading-model");
-    expect(screen.getByText("Reloading and verifying the workspace before returning to visualization.")).toBeInTheDocument();
-    if (type === "PERSON") expect(screen.getByText("Opened in Read-Only Mode")).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Refreshing visualization" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Loading workspace" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Go to visualization" })).not.toBeInTheDocument();
     expect(bridge.invoke).toHaveBeenCalledWith("check_workspace_lock", { path });
     expect(bridge.invoke).toHaveBeenCalledWith("load_hasm_model_db", { path });
     expect(bridge.invoke).toHaveBeenCalledWith("verify_hasm_storage", { path, model: updatedModel });
     await act(async () => verification.resolve({ missingEntities: [], unreferencedEntities: [] }));
     await flush();
-    expect(screen.getByRole("heading", { name: "Workspace ready" })).toBeInTheDocument();
-    expect(screen.queryByText("Reloading and verifying the workspace before returning to visualization.")).not.toBeInTheDocument();
-    expect(screen.getByText("Loading complete. Choose Go to visualization when you are ready.")).toBeInTheDocument();
-    if (type === "PERSON") expect(screen.getByText("Opened in Read-Only Mode")).toBeInTheDocument();
-    expect(listeners.filter((entry) => !entry.disposed)).toEqual([]);
-    fireEvent.click(screen.getByRole("button", { name: "Go to visualization" }));
-    await flush();
     expect(screen.getByTestId("route")).toHaveTextContent("/visualizer");
+    expect(listeners.filter((entry) => !entry.disposed && entry.name.startsWith("model-"))).toEqual([]);
     expect(bridge.invoke).toHaveBeenCalledWith("compute_visualizer_layout", { model: updatedModel, filter: expect.any(Object) });
     expect(bridge.invoke.mock.calls.filter(([name]) => name === "load_hasm_model_db")).toHaveLength(1);
     expect(bridge.invoke.mock.calls.filter(([name]) => name === "verify_hasm_storage")).toHaveLength(1);
@@ -492,7 +507,7 @@ describe("bounded graph-ticket navigation robustness", () => {
     await flush();
     fireEvent.click(screen.getByRole("button", { name: "Back to Visualizer" }));
     await flush();
-    expect(screen.getByText("Reloading and verifying the workspace before returning to visualization.")).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Refreshing visualization" })).toBeInTheDocument();
     await act(async () => verification.reject(new Error("Storage verification failed")));
     await flush();
     expect(screen.getByRole("heading", { name: "Model loading error" })).toBeInTheDocument();
@@ -693,8 +708,6 @@ describe("bounded graph-ticket navigation robustness", () => {
     expect(within(screen.getByRole("main")).getByText(/メタデータを保存しました。/)).toHaveAttribute("role", "status");
     expect(screen.getByRole("article", { name: "Markdownプレビュー" })).toHaveTextContent("Publication");
     fireEvent.click(screen.getByRole("button", { name: "ビジュアライザーに戻る" }));
-    await flush();
-    fireEvent.click(screen.getByRole("button", { name: "Go to visualization" }));
     await flush();
     expect(screen.getByTestId("route")).toHaveTextContent("/visualizer");
     expect(bridge.invoke.mock.calls.filter(([command]) => command === "load_hasm_model_db")).toHaveLength(1);

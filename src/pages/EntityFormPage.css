@@ -9,3 +9,4 @@
 .entity-type-row {
   margin: 20px 0;
 }
+.entity-type-row .HasmEntityIcon { margin-inline-end: 0; }

@@ -236,8 +236,9 @@ function VisualizerPage() {
         </div>
       )}
       toolbarSlot={(
-        <Button data-tour="create-entity" className="btn-hasm-primary" onClick={() => navigate("/entity-create", { state: { path: state.path, model, isVerified: true } })}>
-          Create New Entity
+        <Button data-tour="create-entity" className="btn-hasm-primary btn-add-item" onClick={() => navigate("/entity-create", { state: { path: state.path, model, isVerified: true } })}>
+          <span className="btn-add-item-mark" aria-hidden="true">+</span>
+          <span>Create New Entity</span>
         </Button>
       )}
       overlaySlot={(
@@ -250,6 +251,7 @@ function VisualizerPage() {
           ) : null}
           {renderState.warning ? <p className="graph-warning">{renderState.warning}</p> : null}
           {renderState.notice ? <p className="graph-notice">{renderState.notice}</p> : null}
+          {state?.historyWarning ? <p className="graph-notice" role="alert">{state.historyWarning}</p> : null}
         </>
       )}
     />

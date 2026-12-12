@@ -51,7 +51,7 @@ pub struct AppVersionResponse {
 
 ### Step 0: Launch Splash Screen
 
-* **[REQ-01-FUNC-001] Splash Window At Launch:** Tauri MUST open the `splashscreen` window with the `hasm_logo` HASM splash bundle (`splash/sprash_animation.html`) at launch, while the `main` window is created hidden. The `hasm_markdown` splash variant MUST NOT be used or modified.
+* **[REQ-01-FUNC-001] Splash Window At Launch:** Tauri MUST open the `splashscreen` window with the `hasm_logo` HASM splash bundle (`splash/sprash_animation.html`) at launch, while the `main` window is created hidden and configured to open maximized (filling the available display area, not fullscreen) when shown after handoff. The `hasm_markdown` splash variant MUST NOT be used or modified.
 * **[REQ-01-FUNC-002] Boot Completion Report:** React MUST invoke `complete_app_launch` exactly once per boot when navigating to `/select`, `/loading-model`, or `/error-app`. A failed report MUST be logged and MUST NOT block navigation.
 * **[REQ-01-FUNC-003] Minimum Splash Duration:** Rust MUST show and focus `main` and close `splashscreen` only after at least **5,000ms** have elapsed since process launch; when boot completes earlier, the handoff MUST be delayed by the remaining time.
 * **[REQ-01-FUNC-004] Single Handoff:** Repeated completion reports MUST be ignored after the first handoff is scheduled.
@@ -73,6 +73,7 @@ pub struct AppVersionResponse {
 * **[REQ-01-FUNC-205] Markdown App Error Routing:** On Check 1 error or timeout, React Router MUST navigate to `/error-app`.
 * **[REQ-01-FUNC-206] Markdown App Success Progress:** On Check 1 success, React MUST update `loadState` to `1`.
 * **[REQ-01-FUNC-207] Consistent Markdown App Validation:** Rust MUST enforce the executable existence check in debug, release, and distribution builds.
+* **[REQ-01-FUNC-208] Fresh Markdown App in Tauri Development:** Before Tauri starts the development app, its `beforeDevCommand` MUST build and stage the Markdown editor from the current submodule source before starting Vite. The editor build MUST use the Tauri production pipeline to build and embed its own frontend rather than load the host development server. If the editor build fails, Vite and the Tauri app MUST NOT start with a stale executable. Distribution builds use the same editor pipeline.
 
 ### Step 3: Check 2 - Inspect App Version & CLI Arguments
 

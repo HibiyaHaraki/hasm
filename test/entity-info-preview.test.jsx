@@ -93,7 +93,8 @@ describe("Shared entity information card", () => {
     fireEvent.focus(screen.getByLabelText(label));
     const option = screen.getByRole("option", { name: "Life" });
     await open(option);
-    expect(screen.getByRole("tooltip")).toHaveTextContent(`EXPERIENCE/${experienceId}`);
+    expect(screen.getByRole("tooltip")).toHaveTextContent(experienceId);
+    expect(within(screen.getByRole("tooltip")).getByRole("img", { name: "EXPERIENCE" })).toBeVisible();
     expect(option).toHaveAttribute("aria-selected", "false");
     expect(invoke).toHaveBeenCalledExactlyOnceWith("load_entity_detail", {
       modelRoot: "C:\\fixture.hasm", entityType: "EXPERIENCE", entityId: experienceId,
@@ -120,7 +121,8 @@ describe("Shared entity information card", () => {
     fireEvent.change(search, { target: { value: "Birth" } });
     const choice = screen.getByRole("option", { name: `FACT Birth (${factId})` });
     await open(choice, true);
-    expect(screen.getByRole("tooltip")).toHaveTextContent(`FACT/${factId}`);
+    expect(screen.getByRole("tooltip")).toHaveTextContent(factId);
+    expect(within(screen.getByRole("tooltip")).getByRole("img", { name: "FACT" })).toBeVisible();
     expect(choice).toHaveAttribute("aria-selected", "false");
     expect(invoke).toHaveBeenCalledExactlyOnceWith("load_entity_detail", {
       modelRoot: "C:\\fixture.hasm", entityType: "FACT", entityId: factId,
@@ -153,7 +155,8 @@ describe("Shared entity information card", () => {
     fireEvent.change(search, { target: { value: "Ada" } });
     const option = screen.getByRole("option", { name: `PERSON Ada (${personId})` });
     await open(option, true);
-    expect(screen.getByRole("tooltip")).toHaveTextContent(`PERSON/${personId}`);
+    expect(screen.getByRole("tooltip")).toHaveTextContent(personId);
+    expect(within(screen.getByRole("tooltip")).getByRole("img", { name: "PERSON" })).toBeVisible();
     expect(option).toHaveAttribute("aria-selected", "false");
     fireEvent.change(search, { target: { value: "no match" } });
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
@@ -174,7 +177,8 @@ describe("Shared entity information card", () => {
     fireEvent.change(screen.getByLabelText("Search origin entities"), { target: { value: "Life" } });
     const retained = screen.getByRole("option", { name: /Current selection.*FACT Birth/ });
     await open(retained);
-    expect(screen.getByRole("tooltip")).toHaveTextContent(`FACT/${factId}`);
+    expect(screen.getByRole("tooltip")).toHaveTextContent(factId);
+    expect(within(screen.getByRole("tooltip")).getByRole("img", { name: "FACT" })).toBeVisible();
     expect(retained).toHaveAttribute("aria-selected", "true");
     let resolve;
     invoke.mockReturnValueOnce(new Promise((done) => { resolve = done; }));
@@ -197,7 +201,9 @@ describe("Shared entity information card", () => {
     await open(screen.getByText(label));
     const card = screen.getByRole("tooltip");
     expect(card).toHaveClass("card", "entity-info-preview");
-    expect(card).toHaveTextContent(`${type}/${id}`);
+    expect(card).toHaveTextContent(id);
+    expect(within(card).getByRole("img", { name: type })).toBeVisible();
+    expect(card.querySelector(".entity-info-identity")).not.toHaveTextContent(type);
     expect(card).toHaveTextContent(field);
     expect(card).toHaveTextContent(value);
     expect(card).toHaveTextContent("A short description.");
@@ -256,7 +262,8 @@ describe("Shared entity information card", () => {
     await open(screen.getByText("Ada reference"));
     expect(screen.getByRole("status")).toHaveTextContent("Loading entity information");
     await open(screen.getByText("Birth reference"));
-    expect(screen.getByRole("tooltip")).toHaveTextContent(`FACT/${factId}`);
+    expect(screen.getByRole("tooltip")).toHaveTextContent(factId);
+    expect(within(screen.getByRole("tooltip")).getByRole("img", { name: "FACT" })).toBeVisible();
     await act(async () => { resolvePerson({ ...details.PERSON, markdownBody: "Stale result" }); });
     expect(screen.getByRole("tooltip")).not.toHaveTextContent("Stale result");
     fireEvent.click(screen.getByText("Ada reference"));

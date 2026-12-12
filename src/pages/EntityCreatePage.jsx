@@ -17,11 +17,12 @@ import "./EntityFormPage.css";
 import { ExternalLinksEditor, isExternalUrl } from "../features/entityTicket/ExternalLinksEditor";
 import { createLogger } from "../hasm_logger/src/react/logger.js";
 import { isFactIntervalValid } from "../components/FactTimeFields";
+import { EntityIcon } from "../hasm_visualizer/EntityIcon.jsx";
 
 const ENTITY_TYPES = ["PERSON", "EXPERIENCE", "FACT", "LINK"];
 const logger = createLogger("entity-creation");
 
-// [REQ-04-RULE-031][REQ-04-RULE-010] [REQ-04-RULE-011] [REQ-08-023] Entity creation page (SEQ-MD-08): collects the shared
+// [REQ-03-RULE-023][REQ-04-RULE-031][REQ-04-RULE-010] [REQ-04-RULE-011] [REQ-08-023] Entity creation page (SEQ-MD-08): collects the shared
 // external `link: string[]` array for every entity type and rejects invalid HTTP(S) URLs
 // before any creation invoke is issued.
 function EntityCreatePage() {
@@ -176,9 +177,12 @@ function EntityCreatePage() {
               key={type}
               variant={entityType === type ? undefined : "outline-secondary"}
               className={entityType === type ? "btn-hasm-primary" : "btn-hasm-outline"}
+              aria-label={type}
+              aria-pressed={entityType === type}
+              title={type}
               onClick={() => setEntityType(type)}
             >
-              {type}
+              <EntityIcon type={type} decorative />
             </Button>
           ))}
         </div>
@@ -200,8 +204,9 @@ function EntityCreatePage() {
             <Button variant="outline-secondary" className="btn-hasm-outline" onClick={() => navigate("/visualizer", { state: location.state })}>
               Cancel
             </Button>
-            <Button type="submit" className="btn-hasm-primary" disabled={submitting}>
-              {submitting ? "Creating..." : `Create ${entityType}`}
+            <Button type="submit" className="btn-hasm-primary" disabled={submitting}
+              aria-label={submitting ? "Creating..." : `Create ${entityType}`}>
+              {submitting ? "Creating..." : <>Create <EntityIcon type={entityType} decorative /></>}
             </Button>
           </div>
 

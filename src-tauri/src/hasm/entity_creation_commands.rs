@@ -142,7 +142,7 @@ pub fn create_experience(path: String, payload: CreateExperienceRequest) -> Resu
     let root = workspace_root(&path)?;
     let experience_id = Uuid::new_v4();
 
-    let experience = Experience {
+    let mut experience = Experience {
         link: payload.link.clone(),
         experience_id,
         person_id: Uuid::nil(),
@@ -150,30 +150,30 @@ pub fn create_experience(path: String, payload: CreateExperienceRequest) -> Resu
         experience_description_path: Experience::default_markdown_path(&experience_id),
         parent_experience_ids: payload.parent_experience_ids.clone(),
         link_ids: Vec::new(),
-        markdown: markdown_template(
-            "EXPERIENCE",
-            &experience_id,
-            &payload.experience_name,
-            &payload.experience_description,
-            &[
-                (
-                    "Parent EXPERIENCES",
-                    markdown_entity_ids("EXPERIENCE", &payload.parent_experience_ids),
-                ),
-                (
-                    "Belonging FACTs",
-                    markdown_entity_ids("FACT", &payload.fact_ids),
-                ),
-                ("Security level", payload.security_level.to_string()),
-                ("External URLs", markdown_list(&payload.link)),
-            ],
-        ),
+        markdown: String::new(),
         markdown_path: String::new(),
     };
     experience.verify(payload.security_level)?;
 
     let mut connection = open_workspace_connection(&root)?;
     let transaction = connection.transaction().map_err(|error| format!("ERR_ENTITY_CREATE_FAILED: {error}"))?;
+    experience.markdown = markdown_template(
+        "EXPERIENCE",
+        &payload.experience_name,
+        &payload.experience_description,
+        &[
+            (
+                "Parent EXPERIENCES",
+                markdown_entity_names(&transaction, "EXPERIENCE", &payload.parent_experience_ids)?,
+            ),
+            (
+                "Belonging FACTs",
+                markdown_entity_names(&transaction, "FACT", &payload.fact_ids)?,
+            ),
+            ("Security level", payload.security_level.to_string()),
+            ("External URLs", markdown_list(&payload.link)),
+        ],
+    );
     let mut created_dirs = Vec::new();
 
     if let Err(error) = (|| -> Result<(), String> {
@@ -242,38 +242,14 @@ pub fn create_link(path: String, payload: CreateLinkRequest) -> Result<EntityCre
     let root = workspace_root(&path)?;
     let link_id = Uuid::new_v4();
 
-    let link = Link {
+    let mut link = Link {
         link: payload.link.clone(),
         link_id,
         link_name: payload.link_type.clone(),
         link_type: payload.link_type.clone(),
         link_description_path: Link::default_markdown_path(&link_id),
         related_ids: vec![payload.origin_entity_id, payload.target_entity_id],
-        markdown: markdown_template(
-            "LINK",
-            &link_id,
-            &payload.link_type,
-            &payload.link_description,
-            &[
-                ("Relationship type", payload.link_type.clone()),
-                (
-                    "Origin",
-                    format!(
-                        "{}: {}",
-                        payload.origin_entity_type, payload.origin_entity_id
-                    ),
-                ),
-                (
-                    "Target",
-                    format!(
-                        "{}: {}",
-                        payload.target_entity_type, payload.target_entity_id
-                    ),
-                ),
-                ("Security level", payload.security_level.to_string()),
-                ("External URLs", markdown_list(&payload.link)),
-            ],
-        ),
+        markdown: String::new(),
         markdown_path: String::new(),
     };
     link.verify()?;
@@ -289,6 +265,28 @@ pub fn create_link(path: String, payload: CreateLinkRequest) -> Result<EntityCre
     {
         return Err("OrphanLinkError".to_string());
     }
+    let origin_name = markdown_entity_name(
+        &transaction,
+        &payload.origin_entity_type,
+        &payload.origin_entity_id,
+    )?;
+    let target_name = markdown_entity_name(
+        &transaction,
+        &payload.target_entity_type,
+        &payload.target_entity_id,
+    )?;
+    link.markdown = markdown_template(
+        "LINK",
+        &payload.link_type,
+        &payload.link_description,
+        &[
+            ("Relationship type", payload.link_type.clone()),
+            ("Origin", format!("{}: {origin_name}", payload.origin_entity_type)),
+            ("Target", format!("{}: {target_name}", payload.target_entity_type)),
+            ("Security level", payload.security_level.to_string()),
+            ("External URLs", markdown_list(&payload.link)),
+        ],
+    );
 
     let mut created_dirs = Vec::new();
     if let Err(error) = (|| -> Result<(), String> {
@@ -336,7 +334,6 @@ fn create_person_with_id(
         link_ids: Vec::new(),
         markdown: markdown_template(
             "PERSON",
-            &person_id,
             &payload.person_name,
             &payload.person_description,
             &[
@@ -392,11 +389,10 @@ fn create_person_with_id(
                 link_ids: Vec::new(),
                 markdown: markdown_template(
                     "EXPERIENCE",
-                    &root_experience_id,
                     &experience_name,
                     "Auto-generated root stream.",
                     &[
-                        ("Owner PERSON", format!("PERSON: {person_id}")),
+                        ("Owner PERSON", format!("PERSON: {}", payload.person_name.trim())),
                         ("Parent EXPERIENCES", "None".to_string()),
                         ("Security level", payload.security_level.to_string()),
                         ("External URLs", "None".to_string()),
@@ -424,7 +420,6 @@ fn create_person_with_id(
                     link_ids: Vec::new(),
                     markdown: markdown_template(
                         "FACT",
-                        &fact_id,
                         &fact_name,
                         date,
                         &[
@@ -432,9 +427,9 @@ fn create_person_with_id(
                             ("End time", date.to_string()),
                             (
                                 "Belonging EXPERIENCES",
-                                format!("EXPERIENCE: {root_experience_id}"),
+                                format!("EXPERIENCE: {experience_name}"),
                             ),
-                            ("PERSONs", format!("PERSON: {person_id}")),
+                            ("PERSONs", format!("PERSON: {}", payload.person_name.trim())),
                             ("Security level", payload.security_level.to_string()),
                             ("External URLs", "None".to_string()),
                         ],
@@ -504,7 +499,7 @@ fn create_fact_with_id(
     started: Instant,
 ) -> Result<EntityCreationPayload, String> {
     let occurred_at = payload.start_time.clone().unwrap_or_default();
-    let fact = Fact {
+    let mut fact = Fact {
         link: payload.link.clone(),
         fact_id,
         fact_name: payload.fact_name.clone(),
@@ -514,32 +509,7 @@ fn create_fact_with_id(
         experience_ids: payload.experience_ids.clone(),
         person_ids: Vec::new(),
         link_ids: Vec::new(),
-        markdown: markdown_template(
-            "FACT",
-            &fact_id,
-            &payload.fact_name,
-            &payload.fact_description,
-            &[
-                (
-                    "Start time",
-                    payload
-                        .start_time
-                        .as_deref()
-                        .unwrap_or("Not set")
-                        .to_string(),
-                ),
-                (
-                    "End time",
-                    payload.end_time.as_deref().or(payload.start_time.as_deref()).unwrap_or("Not set").to_string(),
-                ),
-                (
-                    "Belonging EXPERIENCES",
-                    markdown_entity_ids("EXPERIENCE", &payload.experience_ids),
-                ),
-                ("Security level", payload.security_level.to_string()),
-                ("External URLs", markdown_list(&payload.link)),
-            ],
-        ),
+        markdown: String::new(),
         markdown_path: String::new(),
     };
     fact.verify(
@@ -553,6 +523,31 @@ fn create_fact_with_id(
     let transaction = connection
         .transaction()
         .map_err(|error| format!("ERR_ENTITY_CREATE_FAILED: {error}"))?;
+    fact.markdown = markdown_template(
+        "FACT",
+        &payload.fact_name,
+        &payload.fact_description,
+        &[
+            (
+                "Start time",
+                payload
+                    .start_time
+                    .as_deref()
+                    .unwrap_or("Not set")
+                    .to_string(),
+            ),
+            (
+                "End time",
+                payload.end_time.as_deref().or(payload.start_time.as_deref()).unwrap_or("Not set").to_string(),
+            ),
+            (
+                "Belonging EXPERIENCES",
+                markdown_entity_names(&transaction, "EXPERIENCE", &payload.experience_ids)?,
+            ),
+            ("Security level", payload.security_level.to_string()),
+            ("External URLs", markdown_list(&payload.link)),
+        ],
+    );
 
     let mut created_dirs = Vec::new();
     if let Err(error) = (|| -> Result<(), String> {
@@ -727,7 +722,6 @@ fn scaffold_entity_files(root: &Path, entity_type: &str, entity_id: &Uuid, markd
 
 fn markdown_template(
     entity_type: &str,
-    entity_id: &Uuid,
     name: &str,
     description: &str,
     fields: &[(&str, String)],
@@ -750,7 +744,7 @@ fn markdown_template(
         .collect::<Vec<_>>()
         .join("\n");
     format!(
-        "---\nentity_type: {entity_type}\nentity_id: {entity_id}\nname: {title}\n---\n\n# {markdown_title}\n\n| Field | Value |\n| --- | --- |\n{rows}\n\n## Notes\n\n{description}\n",
+        "---\nentity_type: {entity_type}\nname: {title}\n---\n\n# {markdown_title}\n\n| Field | Value |\n| --- | --- |\n{rows}\n\n## Notes\n\n{description}\n",
         description = if description.trim().is_empty() {
             "Write notes here."
         } else {
@@ -759,14 +753,53 @@ fn markdown_template(
     )
 }
 
-fn markdown_entity_ids(entity_type: &str, ids: &[Uuid]) -> String {
+fn markdown_entity_names(
+    connection: &Connection,
+    entity_type: &str,
+    ids: &[Uuid],
+) -> Result<String, String> {
     if ids.is_empty() {
-        return "None".to_string();
+        return Ok("None".to_string());
     }
     ids.iter()
-        .map(|id| format!("{entity_type}: {id}"))
-        .collect::<Vec<_>>()
-        .join(", ")
+        .map(|id| {
+            markdown_entity_name(connection, entity_type, id)
+                .map(|name| format!("{entity_type}: {name}"))
+        })
+        .collect::<Result<Vec<_>, _>>()
+        .map(|names| names.join(", "))
+}
+
+fn markdown_entity_name(
+    connection: &Connection,
+    entity_type: &str,
+    entity_id: &Uuid,
+) -> Result<String, String> {
+    let (table, id_column, name_column) = match entity_type {
+        "PERSON" => ("person", "person_id", "person_name"),
+        "EXPERIENCE" => ("experience", "experience_id", "experience_name"),
+        "FACT" => ("fact", "fact_id", "fact_name"),
+        _ => {
+            return Err(format!(
+                "ERR_ENTITY_CREATE_FAILED: Unsupported reference type {entity_type}"
+            ))
+        }
+    };
+    let query = format!("SELECT {name_column} FROM {table} WHERE {id_column} = ?1");
+    let name = connection
+        .query_row(&query, [entity_id.to_string()], |row| row.get::<_, String>(0))
+        .optional()
+        .map_err(|error| {
+            format!("ERR_ENTITY_CREATE_FAILED: Could not read {entity_type} name: {error}")
+        })?
+        .ok_or_else(|| {
+            format!("ERR_ENTITY_CREATE_FAILED: {entity_type} {entity_id} no longer exists")
+        })?;
+    if name.trim().is_empty() {
+        Ok(format!("Untitled {entity_type}"))
+    } else {
+        Ok(name)
+    }
 }
 
 fn markdown_list(values: &[String]) -> String {

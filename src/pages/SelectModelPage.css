@@ -10,6 +10,42 @@
   margin-top: 8px;
 }
 
+.workspace-path-control {
+  position: relative;
+}
+
+.workspace-suggestions {
+  position: absolute;
+  z-index: 20;
+  inset: calc(100% + 0.25rem) 0 auto;
+  max-height: 14rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--theme-border);
+  background: var(--theme-surface);
+  color: var(--theme-text);
+}
+
+.recent-workspace-option {
+  padding: 0.55rem 0.75rem;
+  color: var(--theme-text);
+  background: var(--theme-surface);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.recent-workspace-option:hover,
+.recent-workspace-option[data-active="true"] {
+  box-shadow: inset 0 0 0 1px var(--theme-primary);
+  font-weight: 600;
+}
+
+.workspace-suggestions-empty {
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  color: var(--theme-text);
+}
+
 #tutorial-guide {
   margin-top: 1.25rem;
 }

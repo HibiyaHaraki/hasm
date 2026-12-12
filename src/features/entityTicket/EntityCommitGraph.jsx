@@ -14,6 +14,8 @@ import { ExperienceBadge, experienceAtNode } from "../../hasm_visualizer/Experie
 import { buildEntityColors, buildExperienceColorMaps, ensureReadableColor, positionKey } from "../../hasm_visualizer/threeCommitGraph.js";
 import { previewGraphEntity } from "./EntityInfoPreview";
 import { formatOccurrence } from "./formatOccurrence";
+import { EntityIcon } from "../../hasm_visualizer/EntityIcon.jsx";
+import { EntityTypeMessage } from "../../components/EntityTypeMessage";
 
 const logger = createLogger("entity-commit-graph");
 const FILTER = { timeScaleMode: "SequentialIndex", zScaleFactor: 1 };
@@ -179,7 +181,7 @@ export function EntityCommitGraph({ entityType, entityId, detail, workspaceState
     <section className="ticket-section ticket-commit-graph" aria-labelledby="ticket-graph-heading">
       <h2 id="ticket-graph-heading">{t("Extended commit graph")}</h2>
       {graphModel ? <p className="ticket-graph-current">
-        {t("Current entity")}: <strong>{entityType}: {entityReferenceTitle(index, entityId, entityType, null, t)}</strong>
+        {t("Current entity")}: <strong><EntityIcon type={entityType} /> {entityReferenceTitle(index, entityId, entityType, null, t)}</strong>
       </p> : null}
       {!graphModel ? <p>{t("Workspace relationship information is unavailable.")}</p> : (
         <>
@@ -196,7 +198,7 @@ export function EntityCommitGraph({ entityType, entityId, detail, workspaceState
                   style={{ "--ticket-graph-row-height": `${ROW_HEIGHT_PX}px`, "--ticket-graph-header-height": `${TABLE_HEADER_HEIGHT_PX}px` }}>
                   <table aria-label={t("FACT titles")}>
                     <colgroup><col /><col className="ticket-graph-occurrence-column" /></colgroup>
-                    <thead><tr><th scope="col">{t("FACT titles")}</th><th scope="col">{t("Occurred at")}</th></tr></thead>
+                    <thead><tr><th scope="col"><EntityTypeMessage type="FACT" template="{type} titles" t={t} /></th><th scope="col">{t("Occurred at")}</th></tr></thead>
                     <tbody>
                       {factRows.map((node) => {
                         const { id } = node;
@@ -236,7 +238,7 @@ export function EntityCommitGraph({ entityType, entityId, detail, workspaceState
           <p className="ticket-graph-hint">{t("Solid FACTs are recorded events; hollow FACTs are ancestor reflections. Dashed lines are LINKs.")}</p>
           {hoveredNode ? <p className="ticket-graph-hint" role="status">
             {badgeFor(hoveredNode)}
-            {hoveredNode.entityType}: {hoveredNode.label}
+            <EntityIcon type={hoveredNode.entityType} /> {hoveredNode.label}
           </p> : null}
           {workspaceState?.isVerified === false ? <p>{t("Return to Visualizer to re-verify before opening related entities.")}</p> : null}
           <details>
@@ -244,7 +246,7 @@ export function EntityCommitGraph({ entityType, entityId, detail, workspaceState
             <ul className="ticket-graph-entities">
               {[...index.entities].map(([id, { type }]) => (
                 <li key={`${type}-${id}`} className={id === entityId && type === entityType ? "ticket-graph-current" : undefined}>
-                  <span>{type}: </span>
+                  <EntityIcon type={type} />{" "}
                   {disabled ? <span aria-disabled="true">{entityReferenceTitle(index, id, type, null, t)}</span> : (
                     <Link to={`/entity-detail/${type}/${id}`} state={workspaceState}
                       aria-current={id === entityId && type === entityType ? "page" : undefined}>

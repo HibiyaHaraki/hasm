@@ -33,12 +33,27 @@ to enter the unchanged lock/load/verify flow. Cancellation preserves the current
 path and validation; duplicate picker requests are blocked, and dialog errors
 are logged with `[SEQ-MD-02][SELECT]` and displayed on the page.
 
+Successfully verified workspace paths are stored in local storage, newest first,
+and offered in an accessible, vertically scrollable suggestion list anchored to
+the workspace path field. Focusing or clicking the field opens the list; typing
+filters it, and keyboard arrows/Enter or pointer selection fill the same field.
+Every candidate must pass the same validation as manual input before Open is
+enabled. Failed loads and temporary tutorials are not recorded. History
+read/write errors are logged and shown without preventing ordinary use.
+
 ```mermaid
 sequenceDiagram
     actor User
     participant Select as SelectModelPage
     participant Dialog as Native folder picker
     participant IPC as Tauri commands
+    User->>Select: Focus/click workspace path field
+    Select-->>User: Show scrollable recent workspace suggestions
+    User->>Select: Select a suggestion or type a path
+    Select->>IPC: validate_hasm_folder_path(path)
+    IPC-->>Select: Valid or visible error
+    User->>Select: Open (enabled only for valid path)
+    Select->>Select: Navigate to loading-model with selected path
     User->>Select: Browse
     Select->>Dialog: Open single-folder dialog
     Dialog-->>Select: Workspace folder (.hasm included) or cancel
@@ -163,14 +178,16 @@ and clears timers, stores the verified model/read-only/warning context in page
 state, and shows **Workspace ready** and **Go to visualization**. It stays at
 `/loading-model` indefinitely without watchdog errors until the user presses that
 button. The click navigates to `/visualizer` with the stored context and performs
-no second load or verification. This also applies to return-from-save
-re-verification. Empty models retain automatic routing to `/initialize-model`.
+no second load or verification. For a return to the same model's visualization,
+the same lock/load/verification runs with only an accessible loading indicator;
+success automatically opens the updated visualization with its view context.
+Empty models retain automatic routing to `/initialize-model`.
 Failures retain their existing immediate error routes. All views use wrapping,
 theme-aware styling, with no artificial waits.
 
-An unverified-route redirect displays "Reloading and verifying the workspace
-before returning to visualization." while loading. This message is removed
-from the completion view; read-only and stale-lock notices remain independent.
+An unverified visualizer redirect clears its reason from router state and shows
+the loading indicator instead of the full stepper. Read-only state remains in
+the verified workspace context.
 Post-deletion archive warnings are also displayed independently and are not
 carried into subsequent visualization route state.
 
@@ -409,9 +426,13 @@ sequenceDiagram
     %% ----------------------------------------------------
     %% Final Transition to 3D Visualizer Workspace
     %% ----------------------------------------------------
-    React->>React: Dispose listeners, retain verified context, show Workspace ready
-    React-->>User: Go to visualization button (no automatic route change)
-    User->>React: Click Go to visualization
+    React->>React: Dispose listeners and retain verified context
+    alt Initial model open
+        React-->>User: Show Workspace ready and Go to visualization
+        User->>React: Click Go to visualization
+    else Return to the same visualization
+        React-->>User: Show only loading indicator during re-verification
+    end
     React->>Router: navigate('/visualizer', { state: { model: hasmModelInstance, isVerified: true, isReadOnly, warnings: result.unreferenced_entities } })
     Note over React,Router: Transition to 3D Visualizer (`SEQ-03`)
 

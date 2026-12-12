@@ -176,11 +176,15 @@ For example:
   Missing fields in legacy serialized entities/creation requests default to `[]`.
 * Detail getters, all four typed saves, creation commands, and whole-model
   read/save include the field. URLs are metadata, not Markdown assets or graph
-  edges. Saving references does not download, validate reachability, or fetch
-  favicons from the referenced sites.
-* Entity pages display locally rendered, theme-aware X, Google, Google Maps,
-  or generic web icons based on the parsed hostname. Opening a valid reference
-  uses the OS browser through the Tauri opener plugin, with visible errors.
+  edges. Saving references does not download assets or validate reachability.
+* Ticket display fetches the validated page HTML in Rust, parses a same-origin
+  `rel=icon` from its head, and may fall back to that origin's `/favicon.ico`.
+  The bounded request rejects private-network targets and cross-origin
+  redirects, sends no referrer, and uses no third-party favicon service.
+* Entity pages display the returned data URI before external-link text, falling
+ back to local, theme-aware X, Google, Google Maps, or generic web icons based
+ on the parsed hostname. Opening a valid reference uses the OS browser through
+ the Tauri opener plugin, with visible errors.
 
 #### PERSON
 

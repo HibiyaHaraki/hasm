@@ -61,10 +61,52 @@ function renderSelect() {
 
 afterEach(() => {
   cleanup();
+  window.localStorage.removeItem("hasm-recent-workspaces");
   vi.resetAllMocks();
 });
 
 describe("SEQ-01 app launch validation", () => {
+  it("TC-02-RECENT-001 offers saved paths and validates the selected candidate before opening", async () => {
+    window.localStorage.setItem("hasm-recent-workspaces", JSON.stringify(["C:\\First.hasm", "C:\\Second.hasm"]));
+    api.validateHasmFolderPath.mockResolvedValue();
+    renderSelect();
+    const pathInput = screen.getByLabelText("Workspace folder");
+    fireEvent.click(pathInput);
+    expect(pathInput).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("listbox", { name: "Previously opened workspaces" })).toBeInTheDocument();
+    expect(screen.getAllByRole("option")).toHaveLength(2);
+    expect(screen.getAllByRole("combobox")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("option", { name: "C:\\Second.hasm" }));
+    expect(pathInput).toHaveValue("C:\\Second.hasm");
+    expect(pathInput).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "Open" })).toBeDisabled();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Open" })).toBeEnabled());
+    fireEvent.click(pathInput);
+    fireEvent.keyDown(pathInput, { key: "Escape" });
+    expect(pathInput).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(pathInput);
+    fireEvent.keyDown(pathInput, { key: "ArrowDown" });
+    fireEvent.keyDown(pathInput, { key: "Enter" });
+    expect(screen.getByRole("button", { name: "Open" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
+    expect(JSON.parse(screen.getByTestId("location-state").textContent)).toEqual({ path: "C:\\Second.hasm" });
+    expect(api.validateHasmFolderPath).toHaveBeenCalledWith("C:\\Second.hasm");
+  });
+
+  it("TC-02-RECENT-002 rejects missing candidates and reports corrupted history", async () => {
+    window.localStorage.setItem("hasm-recent-workspaces", JSON.stringify(["C:\\missing"]));
+    api.validateHasmFolderPath.mockRejectedValue(new Error("Missing"));
+    const view = renderSelect();
+    const pathInput = screen.getByLabelText("Workspace folder");
+    fireEvent.click(pathInput);
+    fireEvent.click(screen.getByRole("option", { name: "C:\\missing" }));
+    expect(await screen.findByText("Invalid HASM workspace folder.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open" })).toBeDisabled();
+    view.unmount();
+    window.localStorage.setItem("hasm-recent-workspaces", "not-json");
+    renderSelect();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not read recent workspace history.");
+  });
   it("TC-02-REACT-TUTORIAL-001 shows instructions and opens a created example through loading", async () => {
     api.createTutorialWorkspace.mockResolvedValue({ path: "C:\\Temp\\hasm-tutorial" });
     renderSelect();

@@ -57,11 +57,53 @@ function renderLoading(path = "C:/fixture.hasm") {
 afterEach(() => {
   cleanup();
   window.sessionStorage.clear();
+  window.localStorage.removeItem("hasm-recent-workspaces");
   vi.useRealTimers();
   vi.resetAllMocks();
 });
 
 describe("SEQ-02 model loading and storage verification", () => {
+  it("TC-02-RECENT-003 records only successfully verified non-tutorial workspaces", async () => {
+    window.localStorage.setItem("hasm-recent-workspaces", JSON.stringify(["C:/older.hasm", "C:/fixture.hasm"]));
+    api.subscribeToTauriEvent.mockResolvedValue(() => {});
+    api.checkWorkspaceLock.mockResolvedValue({ isReadOnly: false });
+    api.loadHasmModelDb.mockResolvedValue(fixtureModel);
+    api.verifyHasmStorage.mockResolvedValue({ unreferencedEntities: [] });
+    const view = renderLoading();
+    await screen.findByRole("button", { name: "Go to visualization" });
+    expect(JSON.parse(window.localStorage.getItem("hasm-recent-workspaces"))).toEqual(["C:/fixture.hasm", "C:/older.hasm"]);
+    view.unmount();
+    window.sessionStorage.setItem("hasm-tutorial-workspace", "C:/demo.hasm");
+    renderLoading("C:/demo.hasm");
+    await screen.findByRole("button", { name: "Go to visualization" });
+    expect(JSON.parse(window.localStorage.getItem("hasm-recent-workspaces"))).toEqual(["C:/fixture.hasm", "C:/older.hasm"]);
+  });
+
+  it("TC-02-RECENT-004 does not record a workspace when verification fails", async () => {
+    api.subscribeToTauriEvent.mockResolvedValue(() => {});
+    api.checkWorkspaceLock.mockResolvedValue({ isReadOnly: false });
+    api.loadHasmModelDb.mockResolvedValue(fixtureModel);
+    api.verifyHasmStorage.mockRejectedValue(new Error("Verification failed"));
+    renderLoading();
+    expect(await screen.findByTestId("location")).toHaveTextContent("/error-model");
+    expect(window.localStorage.getItem("hasm-recent-workspaces")).toBeNull();
+  });
+
+  it("TC-02-RECENT-005 reports history write failures without blocking a verified workspace", async () => {
+    api.subscribeToTauriEvent.mockResolvedValue(() => {});
+    api.checkWorkspaceLock.mockResolvedValue({ isReadOnly: false });
+    api.loadHasmModelDb.mockResolvedValue(fixtureModel);
+    api.verifyHasmStorage.mockResolvedValue({ unreferencedEntities: [] });
+    const originalSetItem = Storage.prototype.setItem;
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (key, value) {
+      if (key === "hasm-recent-workspaces") throw new Error("Storage unavailable");
+      return originalSetItem.call(this, key, value);
+    });
+    renderLoading();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not save recent workspace history.");
+    expect(screen.getByRole("button", { name: "Go to visualization" })).toBeEnabled();
+    setItem.mockRestore();
+  });
   it("TC-02-REACT-PROGRESS-001 defaults to a stepper and expands all loading bars without restarting", async () => {
     let connect;
     let unlock;

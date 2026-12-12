@@ -15,6 +15,23 @@
   margin-block: 24px;
 }
 
+.model-reload-indicator {
+  width: 3rem;
+  height: 3rem;
+  border: 3px solid var(--theme-border);
+  border-top-color: var(--theme-text);
+  border-radius: 50%;
+  animation: model-reload-spin 1s linear infinite;
+}
+
+@keyframes model-reload-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .model-reload-indicator { animation: none; }
+}
+
 .model-loading-stepper {
   display: grid;
   gap: 16px;

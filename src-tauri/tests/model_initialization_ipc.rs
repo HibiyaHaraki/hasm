@@ -570,19 +570,20 @@ fn entity_creation_persists_selected_experiences_and_default_markdown() {
             description.contains(&format!("name: {title}\n")),
             "{entity_type}: FrontMatter name changed"
         );
+        assert!(
+            !description.contains("entity_id:"),
+            "{entity_type}: default Markdown must not write entity UUID metadata"
+        );
         let heading = title.replace("|", "\\|");
         assert!(
             description.contains(&format!("# {heading}\n")),
             "{entity_type}: title heading missing"
         );
         assert!(description.contains("| Field | Value |\n| --- | --- |"));
-        let selected_experiences = selected_ids
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|id| format!("EXPERIENCE: {}", id.as_str().unwrap()))
-            .collect::<Vec<_>>()
-            .join(", ");
+        let selected_experiences = format!(
+            "EXPERIENCE: {}, EXPERIENCE: Another parent",
+            initial["experiences"][0]["experienceName"].as_str().unwrap()
+        );
         let expected_rows = match entity_type {
             "PERSON" => vec![
                 "| Birth date | Not set |".to_string(),
@@ -607,9 +608,12 @@ fn entity_creation_persists_selected_experiences_and_default_markdown() {
                 "| Relationship type | references |".to_string(),
                 format!(
                     "| Origin | PERSON: {} |",
-                    initial["people"][0]["personId"].as_str().unwrap()
+                    initial["people"][0]["personName"].as_str().unwrap()
                 ),
-                format!("| Target | EXPERIENCE: {} |", parent_id.as_str().unwrap()),
+                format!(
+                    "| Target | EXPERIENCE: {} |",
+                    initial["experiences"][0]["experienceName"].as_str().unwrap()
+                ),
                 "| Security level | 1 |".to_string(),
                 "| External URLs | None |".to_string(),
             ],
@@ -625,12 +629,25 @@ fn entity_creation_persists_selected_experiences_and_default_markdown() {
             description.ends_with("\n\n## Notes\n\nWrite notes here.\n"),
             "{entity_type}: default notes missing"
         );
-        assert!(description.contains(created["entityId"].as_str().unwrap()));
+        let model = fixture.load();
+        for (collection, id_key) in [
+            ("people", "personId"),
+            ("experiences", "experienceId"),
+            ("facts", "factId"),
+            ("links", "linkId"),
+        ] {
+            for entity in model[collection].as_array().unwrap() {
+                let id = entity[id_key].as_str().unwrap();
+                assert!(
+                    !description.contains(id),
+                    "{entity_type}: default Markdown contains entity UUID {id}"
+                );
+            }
+        }
         assert_eq!(detail["markdownBody"], description);
         assert!(directory.join("assets").is_dir());
         assert!(!directory.join("assets.json").exists());
         assert_markdown_loads(&executable, &directory, &description);
-        let model = fixture.load();
         if entity_type == "EXPERIENCE" {
             let experience = model["experiences"].as_array().unwrap().iter()
                 .find(|entity| entity["experienceId"] == created["entityId"]).unwrap();
@@ -768,7 +785,20 @@ fn initializes_birth_entities_through_registered_invokes() {
         let directory = root.join(entity_type).join(entity[id_key].as_str().unwrap());
         assert!(directory.join("assets").is_dir());
         let markdown = std::fs::read_to_string(directory.join("main.md")).unwrap();
-        assert!(markdown.contains(entity[id_key].as_str().unwrap()));
+        assert!(!markdown.contains("entity_id:"), "{entity_type} Markdown must not include UUID metadata");
+        for (related_collection, related_id_key) in [
+            ("people", "personId"),
+            ("experiences", "experienceId"),
+            ("facts", "factId"),
+        ] {
+            for related_entity in model[related_collection].as_array().unwrap() {
+                let related_id = related_entity[related_id_key].as_str().unwrap();
+                assert!(
+                    !markdown.contains(related_id),
+                    "{entity_type} Markdown contains entity UUID {related_id}"
+                );
+            }
+        }
         assert_eq!(entity["link"], json!([]));
     }
     invoke("verify_hasm_storage", json!({ "path": path, "model": model })).unwrap();

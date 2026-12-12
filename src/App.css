@@ -11,6 +11,7 @@
   font-family: "Yu Gothic", "游ゴシック", "Meiryo", sans-serif;
   color: var(--theme-text);
   background: var(--theme-surface);
+  --hasm-remove-icon: #d93434; /* Contrast-tested across all palette surfaces. */
 }
 
 * {
@@ -32,6 +33,38 @@ p {
   color: var(--theme-input-text);
   background-color: var(--theme-input-bg);
   border-color: var(--theme-border);
+  font-size: 1.05em;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.form-select option {
+  color: var(--theme-input-text);
+  background-color: var(--theme-surface);
+}
+
+.form-control::placeholder {
+  color: var(--theme-input-text);
+  opacity: 1;
+}
+
+.form-check-input {
+  background-color: var(--theme-input-bg);
+  border-color: var(--theme-border);
+}
+
+.form-check-input:checked {
+  background-color: var(--theme-primary);
+  border-color: var(--theme-primary);
+}
+
+.form-check-input:focus {
+  border-color: var(--theme-primary);
+  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--theme-primary) 25%, transparent);
+}
+
+.form-check-label {
+  color: var(--theme-text);
 }
 
 .form-control:focus,
@@ -43,7 +76,23 @@ p {
 }
 
 .form-label {
+  font-size: 0.84em;
+  font-weight: 700;
+  line-height: 1.3;
   letter-spacing: 0.03em;
+}
+
+.app-shell .experience-multi > label {
+  font-size: 0.84em;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.03em;
+}
+
+.app-shell .experience-multi-search input {
+  font-size: 1.05em;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 /* Bootstrap's badge foreground must follow the picker theme, including light patterns. */
@@ -76,6 +125,63 @@ p {
   color: var(--theme-text);
   background-color: color-mix(in srgb, var(--theme-secondary) 14%, transparent);
   border-color: var(--theme-secondary);
+}
+
+.btn-add-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  min-height: 2.375rem;
+}
+
+.btn-add-item-mark {
+  font-size: 1.3em;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Shared icon-only affordance for per-item removal across host and picker controls. */
+.btn.btn-remove-cross,
+.experience-multi .experience-multi-badge button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 1.8rem;
+  width: 1.8rem;
+  height: 1.8rem;
+  min-width: 1.8rem;
+  min-height: 1.8rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--hasm-remove-icon);
+  background-color: transparent;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn.btn-remove-cross:hover,
+.experience-multi .experience-multi-badge button:hover {
+  color: var(--hasm-remove-icon);
+  background-color: transparent;
+}
+
+.btn-remove-cross:focus-visible,
+.experience-multi .experience-multi-badge button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.btn-remove-cross:disabled,
+.experience-multi .experience-multi-badge button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .app-shell {

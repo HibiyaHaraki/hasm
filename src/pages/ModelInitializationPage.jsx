@@ -74,6 +74,7 @@ function ModelInitializationPage() {
     <Container as="main" fluid className="panel-layout d-flex align-items-center justify-content-center">
       <section className="panel-card panel-card--wide">
         <h1>Initialize New HASM Model</h1>
+        {state?.historyWarning ? <p role="alert">{state.historyWarning}</p> : null}
         <p className="selection-copy">
           Enter a PERSON name and birth date. Review the details before creating their life timeline.
         </p>

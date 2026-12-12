@@ -34,6 +34,12 @@ tone. Every graph renderer and ticket badge reuses that map, so matching entitie
 and references share colors within each graph. See
 [SEQ-04](./13-SEQ-04_Entity_Editing.md#compact-entity-extended-commit-graph).
 
+Entity logo ownership: the nested `src/hasm_visualizer/hasm_logo` submodule
+generates the canonical SVGs used directly by the visualizer and host creation,
+ticket, graph, and preview surfaces. `src/components/EntityTypeMessage.jsx`
+composes localized type-bearing action labels. Recursive submodule initialization supplies those assets to other hosts;
+the visualizer still uses sibling color-pattern and logger modules.
+
 `src/features/entityTicket/EntityDeleteDialog.jsx` owns confirmation and
 relationship choices; `src-tauri/src/hasm/entity_deletion_commands.rs` owns
 validated transactional deletion, archives and interrupted-operation recovery.
@@ -77,7 +83,8 @@ transaction; the picker redesign does not change IPC or database schemas.
 while preserving existing serialized time/offset suffixes.
 
 `src/components/FactTimeFields.jsx` composes those calendars with the draft-only
-Instant/Interval selector, shared by creation and ticket Details.
+Instant/Interval switch, shared by creation and ticket Details; its
+`FactTimeFields.css` owns the switch layout.
 `definitions/fact.rs` validates normalized interval bounds;
 `service.rs` migrates and round-trips the optional end timestamp without
 rewriting Markdown. Native layout and `hasm_visualizer/layoutCalculator.js`
@@ -379,12 +386,12 @@ hasm-desktop/
   * Directs flow to `/select` if no CLI path provided, or `/loading-model` if valid path present ([SEQ-01](./10-SEQ-01_AppLaunch_AppValidation.md)).
   * Navigates to `/error-app` on boot failure ([SEQ-06](./15-SEQ-06_Error_Fallback.md)).
 * **`SelectModelPage.jsx` (`/select`)**
-  * Form input & native folder picker for selecting workspace directory.
+  * Form input, persisted verified workspace candidates, and native folder picker for selecting a workspace directory. `features/hasm/recentWorkspaces.js` owns history storage.
   * Runs debounced `validateHasmFolderPath(inputPath)`.
   * Displays Toast popup if navigated via `location.state.redirectReason` and clears state ([SEQ-07](./16-SEQ-07_Others.md)).
   * Submits path to navigate to `/loading-model` ([SEQ-01](./10-SEQ-01_AppLaunch_AppValidation.md)).
 * **`LoadingModelPage.jsx` (`/loading-model`)**
-  * Defaults to a four-stage stepper. Show detail expands all bars, including folder synchronization and separate PERSON/EXPERIENCE/FACT/LINK loads. Completed progress is retained; verified populated models wait for Go to visualization.
+  * Initial opens show a four-stage stepper and optional detail bars. Same-model visualizer returns show only a loading indicator and navigate automatically after re-verification.
   * Displays Info Toast popup if navigated via `location.state.redirectReason` and clears state ([SEQ-07](./16-SEQ-07_Others.md)).
   * Executes `checkWorkspaceLock(path)`. Renders toast on stale lock auto-recovery.
   * Executes `loadHasmModelDb(path)` monitored by 10,000ms Watchdog Timer.
@@ -436,7 +443,8 @@ Self-contained and portable: copying this folder alongside `src/hasm_color_patte
 * **`layoutCalculator.js`**: Client-side layout kept in parity with the Rust `calculate_layout`, used when no Tauri backend is available.
 * **`layoutFilter.js`**, **`graph2DLayout.js`**, **`sampleModels.js`**, **`visualizer-design.css`**: Filter state, 2D row/lane math, bundled demo packages, and theme-variable styling.
 * **`src/features/entityTicket/TicketForm.jsx`**: Ticket summary and external URL-array metadata form.
-* **`src/features/entityTicket/ExternalLinksEditor.jsx`** and its co-located CSS: Shared URL-array editor used by the ticket and creation pages; HTTP(S) validation, hostname-based local site icons, accessible controls, and OS browser opener error reporting.
+* **`src/features/entityTicket/ExternalLinksEditor.jsx`** and its co-located CSS: Shared URL-array editor and ticket display; HTTP(S) validation, async Tauri favicon lookup with local site-icon fallback, accessible controls, and OS browser opener error reporting.
+* **`src-tauri/src/hasm/external_favicon_commands.rs`**: Bounded HTTP(S) page/icon retrieval, same-origin `rel=icon` parsing and redirects, public-address validation, Google hostname-only fallback, and data-URI response for ticket icons.
 * **`src-tauri/src/hasm/service.rs`**: The shared `ensure_schema` initializer owns additive external URL column migration for both model loading and workspace creation. Typed getters/saves and whole-model persistence carry `link` separately from graph IDs.
 * **`entity/RefreshButton.jsx`**: Dynamic refresh button component supporting normal, Amber pulsing, and Red danger visual states.
 

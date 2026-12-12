@@ -10,6 +10,7 @@ import {
   withTimeout,
 } from "../features/hasm/api";
 import { createLogger } from "../hasm_logger/src/react/logger.js";
+import { readRecentWorkspaces } from "../features/hasm/recentWorkspaces";
 import { Button, Container, Form, InputGroup } from "react-bootstrap";
 import "./PanelCard.css";
 import "./SelectModelPage.css";
@@ -28,6 +29,7 @@ function normalizeWorkspacePath(value) {
 // [REQ-01-FUNC-506][REQ-01-FUNC-508][REQ-01-FUNC-509] Enables/disables Open and shows inline warnings by validation state.
 // [REQ-01-FUNC-510][REQ-01-FUNC-512][REQ-01-FUNC-601][REQ-01-FUNC-602] Captures the quote-normalized path and transfers it to /loading-model.
 // [REQ-02-RULE-012][REQ-02-RULE-016] Browse and temporary tutorial workspace actions.
+// [REQ-02-RULE-017] Previously verified workspace candidates use the same path validation.
 // [REQ-07-RULE-002] Displays redirectReason from router state and clears it to prevent duplicate notices.
 // Create New HASM uses the native save dialog and workspace scaffolding (REQ-08-001 / REQ-08-002).
 function SelectModelPage() {
@@ -40,7 +42,12 @@ function SelectModelPage() {
   const [browsing, setBrowsing] = useState(false);
   const [showTutorial, setShowTutorial] = useState(false);
   const [tutorialLoading, setTutorialLoading] = useState(false);
+  const [recentPaths, setRecentPaths] = useState([]);
+  const [showRecentPaths, setShowRecentPaths] = useState(false);
+  const [activeRecentPathIndex, setActiveRecentPathIndex] = useState(null);
+  const [historyError, setHistoryError] = useState("");
   const tutorialRef = useRef(false);
+  const workspacePathRef = useRef(null);
   const mountedRef = useRef(false);
   const browsingRef = useRef(false);
   const submittingRef = useRef(false);
@@ -49,6 +56,27 @@ function SelectModelPage() {
     mountedRef.current = true;
     return () => { mountedRef.current = false; };
   }, []);
+
+  useEffect(() => {
+    try {
+      setRecentPaths(readRecentWorkspaces());
+    } catch (error) {
+      logger.error("[SEQ-MD-02][SELECT] recent workspace history unavailable", error);
+      setHistoryError("Could not read recent workspace history.");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!showRecentPaths) return undefined;
+    function closeSuggestionsOnOutsideClick(event) {
+      if (!workspacePathRef.current?.contains(event.target)) {
+        setShowRecentPaths(false);
+        setActiveRecentPathIndex(null);
+      }
+    }
+    document.addEventListener("pointerdown", closeSuggestionsOnOutsideClick);
+    return () => document.removeEventListener("pointerdown", closeSuggestionsOnOutsideClick);
+  }, [showRecentPaths]);
 
   useEffect(() => {
     if (!redirectReason) {
@@ -99,8 +127,48 @@ function SelectModelPage() {
     navigate("/loading-model", { state: { path: normalizeWorkspacePath(inputPath) } });
   }
 
+  const searchPath = inputPath.trim().toLowerCase();
+  const suggestedPaths = recentPaths.filter((path) => !searchPath || path.toLowerCase().includes(searchPath));
+
+  function chooseRecentPath(path) {
+    if (path !== inputPath) {
+      setValidation({ status: "idle", message: "" });
+      setInputPath(path);
+    }
+    setShowRecentPaths(false);
+    setActiveRecentPathIndex(null);
+  }
+
+  function handleWorkspacePathKeyDown(event) {
+    if (event.key === "Escape" && showRecentPaths) {
+      event.preventDefault();
+      setShowRecentPaths(false);
+      setActiveRecentPathIndex(null);
+      return;
+    }
+    if ((event.key === "ArrowDown" || event.key === "ArrowUp") && suggestedPaths.length > 0) {
+      event.preventDefault();
+      setShowRecentPaths(true);
+      setActiveRecentPathIndex((current) => {
+        if (current === null) return event.key === "ArrowUp" ? suggestedPaths.length - 1 : 0;
+        const step = event.key === "ArrowDown" ? 1 : -1;
+        return (current + step + suggestedPaths.length) % suggestedPaths.length;
+      });
+      return;
+    }
+    if (event.key === "Enter" && showRecentPaths && activeRecentPathIndex !== null) {
+      const path = suggestedPaths[activeRecentPathIndex];
+      if (path) {
+        event.preventDefault();
+        chooseRecentPath(path);
+      }
+    }
+  }
+
   async function browseWorkspace() {
     if (browsingRef.current) return;
+    setShowRecentPaths(false);
+    setActiveRecentPathIndex(null);
     browsingRef.current = true;
     setBrowsing(true);
     try {
@@ -180,24 +248,65 @@ function SelectModelPage() {
         <h1>Open a workspace</h1>
         <p className="selection-copy">Enter or browse for a HASM workspace folder, including folders ending in .hasm.</p>
         <Form onSubmit={submit} noValidate>
+          {historyError ? <p role="alert">{historyError}</p> : null}
           <Form.Group controlId="workspace-path" className="mb-2">
             <Form.Label>Workspace folder</Form.Label>
-            <InputGroup>
-              <Form.Control
-                value={inputPath}
-                onChange={(event) => {
-                  setValidation({ status: "idle", message: "" });
-                  setInputPath(event.target.value);
-                }}
-                placeholder="C:\\HASM\\MyLife"
-                autoComplete="off"
-              />
-              <Button type="button" className="btn-hasm-outline" variant="outline-secondary"
-                onClick={browseWorkspace} disabled={browsing || tutorialLoading}>
-                {browsing ? "Browsing..." : "Browse"}
-              </Button>
-              <Button type="submit" className="btn-hasm-primary" disabled={validation.status !== "valid" || submittingRef.current || tutorialLoading}>Open</Button>
-            </InputGroup>
+            <div className="workspace-path-control" ref={workspacePathRef}>
+              <InputGroup>
+                <Form.Control
+                  value={inputPath}
+                  onFocus={() => {
+                    setShowRecentPaths(true);
+                    setActiveRecentPathIndex(null);
+                  }}
+                  onClick={() => setShowRecentPaths(true)}
+                  onBlur={() => {
+                    setShowRecentPaths(false);
+                    setActiveRecentPathIndex(null);
+                  }}
+                  onKeyDown={handleWorkspacePathKeyDown}
+                  onChange={(event) => {
+                    setValidation({ status: "idle", message: "" });
+                    setInputPath(event.target.value);
+                    setShowRecentPaths(true);
+                    const search = event.target.value.trim().toLowerCase();
+                    setActiveRecentPathIndex(
+                      recentPaths.some((path) => path.toLowerCase().includes(search)) ? 0 : null,
+                    );
+                  }}
+                  placeholder="C:\\HASM\\MyLife"
+                  autoComplete="off"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded={showRecentPaths && recentPaths.length > 0}
+                  aria-controls="recent-workspace-suggestions"
+                  aria-activedescendant={activeRecentPathIndex === null ? undefined : `recent-workspace-option-${activeRecentPathIndex}`}
+                />
+                <Button type="button" className="btn-hasm-outline" variant="outline-secondary"
+                  onClick={browseWorkspace} disabled={browsing || tutorialLoading}>
+                  {browsing ? "Browsing..." : "Browse"}
+                </Button>
+                <Button type="submit" className="btn-hasm-primary" disabled={validation.status !== "valid" || submittingRef.current || tutorialLoading}>Open</Button>
+              </InputGroup>
+              {showRecentPaths && recentPaths.length > 0 ? (
+                <div id="recent-workspace-suggestions" className="workspace-suggestions" role="listbox" aria-label="Previously opened workspaces">
+                  {suggestedPaths.length > 0 ? suggestedPaths.map((path, index) => (
+                    <div
+                      id={`recent-workspace-option-${index}`}
+                      key={path}
+                      className="recent-workspace-option"
+                      role="option"
+                      aria-selected={index === activeRecentPathIndex}
+                      data-active={index === activeRecentPathIndex}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => chooseRecentPath(path)}
+                    >
+                      {path}
+                    </div>
+                  )) : <p className="workspace-suggestions-empty" role="status">No recent workspaces match.</p>}
+                </div>
+              ) : null}
+            </div>
           </Form.Group>
           <p className="validation-message" role="status" data-status={validation.status}>{validation.message}</p>
         </Form>

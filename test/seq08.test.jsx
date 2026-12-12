@@ -10,6 +10,7 @@ import * as api from "../src/features/hasm/api";
 vi.mock("../src/features/hasm/api", () => ({
   browseWorkspaceDirectory: vi.fn(),
   computeVisualizerLayout: vi.fn(),
+  getExternalFavicon: vi.fn().mockResolvedValue(null),
   createHasmWorkspace: vi.fn(),
   createPerson: vi.fn(),
   createExperience: vi.fn(),
@@ -63,6 +64,19 @@ afterEach(() => {
 });
 
 describe("SEQ-08 entity creation navigation and forms", () => {
+  it("TC-08-ICON-001 shows icon-only entity controls without changing accessible button names", () => {
+    render(<MemoryRouter initialEntries={[{ state: { model, path: "fixture.hasm" } }]}><EntityCreatePage /></MemoryRouter>);
+    for (const type of ["PERSON", "EXPERIENCE", "FACT", "LINK"]) {
+      const button = screen.getByRole("button", { name: type, exact: true });
+      expect(button.querySelector(`.HasmEntityIcon_${type}`)).toHaveAttribute("aria-hidden", "true");
+      expect(button).not.toHaveTextContent(type);
+      fireEvent.click(button);
+      const create = screen.getByRole("button", { name: `Create ${type}` });
+      expect(create).not.toHaveTextContent(type);
+      expect(create.querySelector(`.HasmEntityIcon_${type}`)).toBeVisible();
+    }
+  });
+
   it("TC-08-REACT-SEARCH-001 independently searches LINK endpoints and submits selected entities", async () => {
     api.createLink.mockResolvedValue({});
     api.loadHasmModelDb.mockResolvedValue(model);
@@ -75,7 +89,11 @@ describe("SEQ-08 entity creation navigation and forms", () => {
     const target = choices("Target");
     expect(within(origin).getAllByRole("option")).toHaveLength(2);
     expect(within(target).getAllByRole("option")).toHaveLength(4);
+    const personOption = within(origin).getByRole("option", { name: `PERSON John (${model.people[0].personId})` });
+    expect(within(personOption).getByRole("img", { name: "PERSON" })).toBeVisible();
+    expect(personOption).not.toHaveTextContent("PERSON");
     choose("Origin", model.people[0].personId);
+    expect(within(screen.getByLabelText("Origin")).getByRole("img", { name: "PERSON" })).toBeVisible();
     fireEvent.change(screen.getByLabelText("Search target entities"), { target: { value: "FACT" } });
     expect(within(choices("Target")).getAllByRole("option")).toHaveLength(2);
     choose("Target", model.facts[0].factId);
@@ -133,6 +151,7 @@ describe("SEQ-08 entity creation navigation and forms", () => {
 
   it("TC-08-REACT-LINK-001 includes URL arrays in all four creation payloads", async () => {
     for (const [type, create] of [["PERSON", api.createPerson], ["EXPERIENCE", api.createExperience], ["FACT", api.createFact], ["LINK", api.createLink]]) {
+      api.getExternalFavicon.mockResolvedValue(null);
       create.mockResolvedValue({});
       api.loadHasmModelDb.mockResolvedValue(model);
       render(<MemoryRouter initialEntries={[{ pathname: "/entity-create", state: { model, path: "C:/fixture.hasm" } }]}>
@@ -140,7 +159,11 @@ describe("SEQ-08 entity creation navigation and forms", () => {
       </MemoryRouter>);
       fireEvent.click(screen.getByRole("button", { name: type }));
       expect(screen.queryByLabelText("Description")).not.toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: "Add link" }));
+      const addLinkButton = screen.getByRole("button", { name: "Add link" });
+      expect(addLinkButton).toHaveClass("btn-add-item");
+      expect(addLinkButton.querySelector(".btn-add-item-mark")).toHaveTextContent("+");
+      expect(addLinkButton.querySelector(".btn-add-item-mark")).toHaveAttribute("aria-hidden", "true");
+      fireEvent.click(addLinkButton);
       fireEvent.change(screen.getByLabelText("Link 1"), { target: { value: "https://example.org/source" } });
       fireEvent.click(screen.getByRole("button", { name: `Create ${type}` }));
       await vi.waitFor(() => expect(create).toHaveBeenCalledWith("C:/fixture.hasm", expect.objectContaining({ link: ["https://example.org/source"] })));
@@ -237,7 +260,11 @@ describe("SEQ-08 entity creation navigation and forms", () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(await screen.findByRole("button", { name: "Create New Entity" }));
+    const createEntityButton = await screen.findByRole("button", { name: "Create New Entity" });
+    expect(createEntityButton).toHaveClass("btn-add-item");
+    expect(createEntityButton.querySelector(".btn-add-item-mark")).toHaveTextContent("+");
+    expect(createEntityButton.querySelector(".btn-add-item-mark")).toHaveAttribute("aria-hidden", "true");
+    fireEvent.click(createEntityButton);
     expect(await screen.findByTestId("location")).toHaveTextContent("/entity-create");
   });
 
@@ -312,7 +339,7 @@ describe("SEQ-08 entity creation navigation and forms", () => {
   it("TC-08-REACT-009 rejects inverted Interval calendar dates before creation", async () => {
     render(<MemoryRouter initialEntries={[{ state: { model, path: "C:/fixture.hasm" } }]}><EntityCreatePage /></MemoryRouter>);
     fireEvent.click(screen.getByRole("button", { name: "FACT" }));
-    fireEvent.change(screen.getByLabelText("Timing"), { target: { value: "interval" } });
+    fireEvent.click(screen.getByRole("switch", { name: "Timing: Instant" }));
     expect(screen.getByLabelText("Start date")).toHaveAttribute("type", "date");
     expect(screen.getByLabelText("End date")).toHaveAttribute("type", "date");
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Backdated" } });

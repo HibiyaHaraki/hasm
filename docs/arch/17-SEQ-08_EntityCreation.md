@@ -5,7 +5,8 @@
 ### FACT timing selection
 
 FACT creation shares `FactTimeFields` with ticket Details (SEQ-04). The default
-is **Instant**: the end calendar is disabled, displays the start date, and
+is **Instant**, selected with the shared two-state switch: the end calendar is
+disabled, displays the start date, and
 the submitted `endTime` equals the complete `startTime`. **Interval** enables
 both calendars and blocks missing/equal/reversed dates before invocation.
 The existing `create_fact` request shape is unchanged; no mode flag is sent.
@@ -97,6 +98,10 @@ All four creation forms share the external URL editor described in
 in the new entity row. The auto-generated PERSON root EXPERIENCE starts with its
 own empty array; PERSON URLs are not copied into it. Workspace scaffolding and
 creation reuse `service::ensure_schema`, including legacy-column migration.
+The editor uses the shared form typography, visible `+ Add link` action, and
+centered cross-only removal control from the
+[HASM form and inline-action policy](../design-policy.md); editing does not add
+a duplicate rendered URL preview.
 
 Set `VITE_ENABLE_SECURITY_LEVEL=false` when building the frontend to hide
 security-level inputs on the four creation forms. The default and `true` keep
@@ -251,7 +256,13 @@ sequenceDiagram
 
 ### Chapter 2: Entity Creation & File Scaffolding (`create_person / experience / fact`)
 
-Triggered from a **dedicated Entity Creation page** (`/entity-create`) opened by the **"Create New Entity"** button on the Visualizer (`/visualizer`). Each entity type uses a split frontend component so form design can evolve independently. The backend validates input, writes SQLite records, scaffolds `{ENTITY_TYPE}/{UUID}/main.md`, updates Rust memory, and invalidates verification state (`is_verified = false`).
+Triggered from a **dedicated Entity Creation page** (`/entity-create`) opened by the **"+ Create New Entity"** button on the Visualizer (`/visualizer`); the plus is decorative and does not change the accessible name. Each entity type uses a split frontend component so form design can evolve independently. The backend validates input, writes SQLite records, scaffolds `{ENTITY_TYPE}/{UUID}/main.md`, updates Rust memory, and invalidates verification state (`is_verified = false`).
+
+Default `main.md` FrontMatter contains the entity type and human-readable name,
+not the entity UUID. The H1 and relationship rows are also human-readable; the
+backend resolves selected relationship UUIDs to names before writing the Markdown.
+UUIDs remain in the database, IPC bindings, and entity folder paths, not in the
+generated Markdown content.
 
 The FACT **Belonging EXPERIENCE** and EXPERIENCE **Parent EXPERIENCE** controls
 are multi-select lists backed by the complete `model.experiences` collection
@@ -370,7 +381,7 @@ sequenceDiagram
         
         Rust->>FS: Create directory: {workspace}/{ENTITY_TYPE}/{UUID}/
         Rust->>FS: Create assets/ subdirectory
-        Rust->>FS: Write main.md with identity FrontMatter, title, input table, and Notes
+        Rust->>FS: Write main.md with type/name FrontMatter, title, readable input table, and Notes
 
         break On Transaction / File Write Failure or Timeout (> 5,000ms)
             Rust->>DB: ROLLBACK SQLite Transaction

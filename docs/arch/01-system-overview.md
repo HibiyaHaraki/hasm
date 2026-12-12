@@ -2,9 +2,12 @@
 
 This document explains the screen flow design, sequence mapping, React routing, state architecture, and complete CRUD / graph-binding lifecycle across the HASM Desktop Application (`hasm-desktop`).
 
+Form typography and inline add/remove controls follow the shared
+[HASM form and inline-action policy](../design-policy.md).
+
 FACT creation and Details editing distinguish **Instant** and **Interval**
-without a persisted mode flag. Instant mirrors the start into a disabled end
-field; Interval accepts ordered bounds. The approved optional end-time storage
+with an accessible two-state switch and no persisted mode flag. Instant mirrors
+the start into a disabled end field; Interval accepts ordered bounds. The approved optional end-time storage
 extension feeds both visualizers: intervals show two markers joined by a
 translucent span, with LINKs attached to both endpoints.
 See [timing editing](./13-SEQ-04_Entity_Editing.md#instant--interval-fact-editing)
@@ -19,6 +22,11 @@ See [SEQ-04](./13-SEQ-04_Entity_Editing.md#compact-entity-extended-commit-graph)
 EXPERIENCE, FACT and LINK tickets support confirmed deletion with relationship
 choices and recoverable content archives, followed by SEQ-02 re-verification.
 PERSON deletion is not offered. See [SEQ-04 deletion](./13-SEQ-04_Entity_Editing.md#confirmed-deletion-and-archive).
+
+The selection page offers previously verified workspace paths in a scrollable
+suggestion list anchored to the workspace path input. Returning from an edit to
+the same visualization re-verifies with only a loading indicator, then opens
+the updated graph automatically; first opens retain explicit continuation.
 
 FACT and EXPERIENCE tickets also offer confirmed conversion between these types.
 Keeping the original creates a new UUID; archiving it preserves the UUID, original
