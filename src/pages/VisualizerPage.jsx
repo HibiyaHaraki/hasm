@@ -76,6 +76,7 @@ const VISUALIZER_LABELS = {
 
 // [SEQ-MD-03][REQ-03-RULE-014][REQ-03-RULE-009] Host page for the shared hasm_visualizer component: supplies the model,
 // the layout callback, node-click routing, and page chrome only.
+// [REQ-03-RULE-024] Host chrome keeps Create New Entity icon-first with an accessible name.
 // [REQ-03-FUNC-101][REQ-03-FUNC-102][REQ-03-FUNC-103] Mount-time progress subscription and model/verification guards.
 // [REQ-03-FUNC-104][REQ-03-FUNC-106][REQ-03-FUNC-107][REQ-03-RULE-018] 10,000ms layout watchdog owned by the
 // active request only; stalls route to /error-model, abandoned requests are ignored.
@@ -236,9 +237,11 @@ function VisualizerPage() {
         </div>
       )}
       toolbarSlot={(
-        <Button data-tour="create-entity" className="btn-hasm-primary btn-add-item" onClick={() => navigate("/entity-create", { state: { path: state.path, model, isVerified: true } })}>
+        <Button data-tour="create-entity" className="btn-hasm-primary btn-add-item"
+          aria-label="Create New Entity" title="Create New Entity"
+          onClick={() => navigate("/entity-create", { state: { path: state.path, model, isVerified: true } })}>
           <span className="btn-add-item-mark" aria-hidden="true">+</span>
-          <span>Create New Entity</span>
+          <span className="visually-hidden">Create New Entity</span>
         </Button>
       )}
       overlaySlot={(

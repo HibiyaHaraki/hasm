@@ -10,3 +10,11 @@
   margin: 20px 0;
 }
 .entity-type-row .HasmEntityIcon { margin-inline-end: 0; }
+
+.entity-page-logo {
+  width: 28px;
+  height: 28px;
+  margin-inline-end: 10px;
+  object-fit: contain;
+  vertical-align: -0.2em;
+}

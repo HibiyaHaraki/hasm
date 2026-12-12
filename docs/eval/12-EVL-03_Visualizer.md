@@ -18,6 +18,8 @@ Automated React and IPC coverage for this specification runs through `npm run te
 | `TC-03-ICON-003` | `REQ-03-RULE-023` | Positive (Independent Host Build) | `test/entity-icons.test.js`: a temporary host containing only the visualizer, its nested logo assets and sibling dependencies builds the real component and all four icons. |
 | `TC-03-ICON-004` | `REQ-03-RULE-023` | Positive (Independent Graph) | `test/visualizer-view.test.jsx`: the standalone sample renders an interactive 2D graph using the JavaScript layout without Tauri. |
 | `TC-03-ICON-005` | `REQ-03-RULE-023` | Positive and Negative (3D Badge) | `test/visualizer-view.test.jsx`: a FACT tooltip shows the decorative EXPERIENCE mark for its matching line, and no badge when no EXPERIENCE matches. |
+| `TC-03-ICON-006` | `REQ-03-RULE-024` | Positive (Icon-first chrome) | `test/seq03.test.jsx`: the Create New Entity toolbar control is icon-only but retains its accessible name; FACT and legend labels retain accessible names and entity marks. |
+| `TC-03-ICON-007` | `REQ-03-RULE-024` | Negative (Meaningful text retained) | `test/seq03.test.jsx`: scope summaries and interaction instructions remain visible when icons alone would be ambiguous. |
 
 ### Interval FACT endpoints
 

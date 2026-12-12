@@ -14,6 +14,7 @@ const logger = createLogger("global-navigation");
 // frontend workspace state, and navigates to /select.
 // [REQ-07-RULE-005][REQ-07-RULE-006][REQ-07-FUNC-301] Theme selector updates the active
 // hasm_color_pattern palette and the navigation text remains readable.
+// [REQ-07-RULE-007] The persistent brand uses the HASM logo before repeated wordmark text.
 function GlobalNavbar() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -70,9 +71,8 @@ function GlobalNavbar() {
       onToggle={setIsMenuOpen}
     >
       <Container fluid>
-        <Navbar.Brand className="global-navbar-brand">
+        <Navbar.Brand className="global-navbar-brand" aria-label="HASM">
           <img src="./src/icons/hasm_favicon.png" alt="" />
-          <strong>HASM</strong>
         </Navbar.Brand>
         <Navbar.Toggle aria-controls="global-navbar-collapse" aria-label="Toggle menu" />
         <Navbar.Collapse id="global-navbar-collapse">

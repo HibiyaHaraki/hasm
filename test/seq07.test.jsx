@@ -28,6 +28,19 @@ const factTimeFieldsCss = readFileSync(resolve("src", "components", "FactTimeFie
 const externalLinksCss = readFileSync(resolve("src", "features", "entityTicket", "ExternalLinksEditor.css"), "utf8");
 const experienceMultiCss = readFileSync(resolve("src", "hasm_visualizer", "ExperienceMultiSelect.css"), "utf8");
 
+it("TC-07-REACT-020 uses the HASM logo in the navigation brand with an accessible name", () => {
+  render(
+    <MemoryRouter>
+      <ThemeProvider value={{ activePatternId: "classic", setActivePatternId: vi.fn() }}>
+        <GlobalNavbar />
+      </ThemeProvider>
+    </MemoryRouter>,
+  );
+  const brand = screen.getByLabelText("HASM");
+  expect(brand).toHaveClass("global-navbar-brand");
+  expect(brand.querySelector("img")).toHaveAttribute("src", "./src/icons/hasm_favicon.png");
+});
+
 const api = vi.hoisted(() => ({
   switchWorkspaceCleanly: vi.fn(),
   cleanupTutorialWorkspace: vi.fn(),
