@@ -2,11 +2,10 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button, ProgressBar } from "react-bootstrap";
 import { EVENTS, Joyride } from "react-joyride";
-import { computeVisualizerLayout, subscribeToTauriEvent } from "../features/hasm/api";
+import { computeVisualizerLayout, searchEntities, subscribeToTauriEvent, withTimeout } from "../features/hasm/api";
 import { useTheme } from "../features/theme/ThemeContext";
 import HasmVisualizerComponent from "../hasm_visualizer/HasmVisualizerComponent.jsx";
 import { createLogger } from "../hasm_logger/src/react/logger.js";
-import { EntitySearch } from "../features/hasm/EntitySearch";
 import { extractEntityEffectModel } from "../features/hasm/entityEffectModel";
 import "./VisualizerPage.css";
 
@@ -87,13 +86,14 @@ const VISUALIZER_LABELS = {
 // [REQ-03-FUNC-302][REQ-03-FUNC-513] Graph selection opens the typed ticket with workspace and view context.
 // [REQ-03-RULE-021] Demo-only product tour after successful graph layout.
 // Create New Entity routes to /entity-create (REQ-08-014).
-// [REQ-03-RULE-025][REQ-03-RULE-026] Local search and reversible effect-area view.
+// [REQ-03-RULE-025][REQ-03-RULE-026][REQ-03-RULE-027] Local search, result scope and reversible effect-area view.
 function VisualizerPage() {
   const { state } = useLocation();
   const navigate = useNavigate();
   const model = state?.model;
   const [effectEntity, setEffectEntity] = useState(state?.searchEffect ?? null);
   const [searchQuery, setSearchQuery] = useState(state?.searchQuery ?? "");
+  const [searchResponse, setSearchResponse] = useState(null);
   const [effectError, setEffectError] = useState("");
   const viewStateRef = useRef(null);
   const fullViewRef = useRef(state?.fullVisualizerView ?? state?.visualizerView);
@@ -234,20 +234,31 @@ function VisualizerPage() {
       isVerified: state?.isVerified !== false } });
   }, [model, navigate, state, effectEntity, searchQuery]);
 
+  const searchWorkspace = useCallback((query, fullModel) => withTimeout(
+    searchEntities(state.path, fullModel, query), 30000, "Search timed out. Try again.",
+  ), [state?.path]);
+
   const factDatesById = useMemo(() => new Map((model?.facts || []).map((fact) => [fact.factId, fact.occurredAt])), [model]);
 
   if (!model || state?.isVerified === false) return null;
 
   return (
     <>
-    <EntitySearch model={model} modelRoot={state.path} initialQuery={searchQuery}
-      onOpenDetail={(result, query) => {
-        const visualizerView = viewStateRef.current?.getViewState();
-        navigate(`/entity-detail/${result.entityType}/${result.id}`, { state: { ...state, model,
-          visualizerView, searchQuery: query,
-          searchEffect: effectEntity, fullVisualizerView: effectEntity ? fullViewRef.current : visualizerView, isVerified: true } });
-      }}
-      onShowEffect={(result, query) => {
+    {effectError ? <p role="alert">{effectError}</p> : null}
+    <HasmVisualizerComponent
+      key={effectEntity ? `${effectEntity.entityType}:${effectEntity.id}` : "full-model"}
+      viewStateRef={viewStateRef}
+      colorPattern={activePatternId}
+      labels={VISUALIZER_LABELS}
+      model={effectSelection.model}
+      searchModel={model}
+      searchEntities={searchWorkspace}
+      initialSearchQuery={searchQuery}
+      initialSearchResponse={searchResponse}
+      onSearchQueryChange={setSearchQuery}
+      onSearchResponseChange={setSearchResponse}
+      searchHelp="Search names, Markdown, asset aliases, filenames and UTF-8 text assets (up to 2 MiB each). No image or PDF text extraction."
+      onSearchEffect={(result, query) => {
         try {
           extractEntityEffectModel(model, result.entityType, result.id);
           if (!effectEntity) fullViewRef.current = viewStateRef.current?.getViewState();
@@ -259,14 +270,7 @@ function VisualizerPage() {
           logger.error("[SEQ-MD-03][SEARCH] effect area failed", error);
           setEffectError(error.message);
         }
-      }} />
-    {effectError ? <p role="alert">{effectError}</p> : null}
-    <HasmVisualizerComponent
-      key={effectEntity ? `${effectEntity.entityType}:${effectEntity.id}` : "full-model"}
-      viewStateRef={viewStateRef}
-      colorPattern={activePatternId}
-      labels={VISUALIZER_LABELS}
-      model={effectSelection.model}
+      }}
       initialViewState={effectEntity ? (state?.searchEffect?.id === effectEntity.id ? state?.visualizerView : null) : fullViewRef.current}
       computeLayout={computeLayout}
       onSelectNode={openEntityTicket}

@@ -7,7 +7,7 @@ import { createCommitGraph } from "../src/hasm_visualizer/threeCommitGraph.js";
 import { getPatternById } from "../src/hasm_color_pattern/src/index.js";
 import ExperienceDistribution from "../src/hasm_visualizer/ExperienceDistribution.jsx";
 
-const mocks = vi.hoisted(() => ({ cameras: [], invoke: vi.fn() }));
+const mocks = vi.hoisted(() => ({ cameras: [], scenes: [], invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn().mockResolvedValue(() => {}) }));
 vi.mock("three", async (importOriginal) => {
@@ -18,7 +18,7 @@ vi.mock("three", async (importOriginal) => {
       constructor() { this.domElement = document.createElement("canvas"); }
       setPixelRatio() {}
       setSize() {}
-      render(_scene, camera) { mocks.cameras.push(camera); }
+      render(scene, camera) { mocks.scenes.push(scene); mocks.cameras.push(camera); }
       dispose() {}
     },
   };
@@ -60,6 +60,32 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.clearAllMocks();
   mocks.cameras.length = 0;
+  mocks.scenes.length = 0;
+});
+
+it("TC-03-SEARCH-GRAPH-004 emphasizes 3D matches and strengthens the selected result", () => {
+  setupCanvas(800, 600);
+  const container = document.createElement("div");
+  const withLink = { ...payload, lines3d: [...payload.lines3d, {
+    id: "link", lineType: "LINK", from: [-180, 30, 0], to: [210, -70, 3500], fromId: "life", toId: "fact",
+  }] };
+  const dispose = createCommitGraph(container, withLink, theme, vi.fn(), vi.fn());
+  const scene = mocks.scenes.at(-1);
+  const fact = scene.children.find((object) => object.userData.id === "fact");
+  const branch = scene.children.find((object) => object.userData.id === "life");
+  const link = scene.children.find((object) => object.userData.id === "link");
+  dispose.setSearchHighlights(new Set(["FACT:fact", "EXPERIENCE:life", "LINK:link"]), null);
+  expect(fact.scale.x).toBeCloseTo(1.4);
+  expect(branch.material.emissiveIntensity).toBe(0.25);
+  expect(link.material.opacity).toBe(1);
+  dispose.setSearchHighlights(new Set(["FACT:fact", "EXPERIENCE:life"]), "FACT:fact");
+  expect(fact.scale.x).toBe(2);
+  dispose.setSearchHighlights(new Set(["LINK:link"]), "LINK:link");
+  expect(link.material.dashSize).toBe(0.8);
+  dispose.setSearchHighlights(new Set(), null);
+  expect(fact.scale.x).toBe(1);
+  expect(link.material.dashSize).toBe(0.35);
+  dispose();
 });
 
 it.each([[1000, 400], [320, 800]])("TC-03-CAMERA-001 fits large geometry in a %s x %s viewport and restores a saved camera", (width, height) => {

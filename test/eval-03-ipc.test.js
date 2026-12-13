@@ -11,7 +11,7 @@ const api = await import("../src/features/hasm/api.js");
 const { default: VisualizerPage } = await import("../src/pages/VisualizerPage.jsx");
 const { computeVisualizerLayoutJS } = await import("../src/hasm_visualizer/layoutCalculator.js");
 const { extractEntityEffectModel } = await import("../src/features/hasm/entityEffectModel.js");
-const { EntitySearch } = await import("../src/features/hasm/EntitySearch.jsx");
+const { default: HasmVisualizerComponent } = await import("../src/hasm_visualizer/HasmVisualizerComponent.jsx");
 
 afterEach(() => { cleanup(); invoke.mockReset(); vi.restoreAllMocks(); });
 
@@ -34,8 +34,31 @@ const searchModel = {
     { linkId: "l2", relatedIds: ["f3", "f4"] },
   ],
 };
+const SearchFixture = () => React.createElement(HasmVisualizerComponent, {
+  model: searchModel,
+  searchEntities: (query, model) => api.withTimeout(api.searchEntities("fixture.hasm", model, query), 30000, "Search timed out. Try again."),
+});
 
 describe("Local entity search", () => {
+  it("TC-03-SEARCH-GRAPH-005 passes the minimum result model through the real layout invoke", async () => {
+    const result = { entityType: "FACT", id: "f3", title: "Related", matches: ["Markdown"] };
+    invoke.mockImplementation((command, body) => command === "search_entities"
+      ? Promise.resolve({ results: [result], warnings: [] })
+      : computeVisualizerLayoutJS(body.model, body.filter));
+    render(React.createElement(MemoryRouter, { initialEntries: [{ pathname: "/visualizer", state: {
+      model: searchModel, path: "fixture.hasm", isVerified: true,
+      visualizerView: { scope: { personIds: [], experienceIds: ["child"] }, viewMode: "2d" },
+    } }] }, React.createElement(VisualizerPage)));
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("compute_visualizer_layout", expect.any(Object)));
+    fireEvent.change(screen.getByLabelText("Search word"), { target: { value: "related" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search", exact: true }));
+    fireEvent.click(await screen.findByRole("button", { name: "Show all in Graph" }));
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("compute_visualizer_layout", expect.objectContaining({
+      model: expect.objectContaining({ facts: [searchModel.facts[2]], links: [] }),
+    })));
+    expect(invoke).toHaveBeenCalledWith("search_entities", { modelRoot: "fixture.hasm", model: searchModel, query: "related" });
+  });
+
   it("TC-03-SEARCH-001 submits GUI search, shows effect area, restores full view and opens detail with full workspace", async () => {
     const result = { entityType: "EXPERIENCE", id: "root", title: "Research", matches: ["Markdown"] };
     invoke.mockImplementation((command, body) => command === "search_entities"
@@ -69,7 +92,7 @@ describe("Local entity search", () => {
   });
 
   it("TC-03-SEARCH-002 exposes empty input, search failures, no matches and incomplete reads", async () => {
-    render(React.createElement(EntitySearch, { model: searchModel, modelRoot: "fixture.hasm" }));
+    render(React.createElement(SearchFixture));
     fireEvent.click(screen.getByRole("button", { name: "Search", exact: true }));
     expect(screen.getByRole("alert")).toHaveTextContent("Enter a search word.");
     expect(invoke).not.toHaveBeenCalled();
@@ -86,7 +109,7 @@ describe("Local entity search", () => {
   it("TC-03-SEARCH-003 ignores abandoned responses after the query changes", async () => {
     let resolve;
     invoke.mockReturnValueOnce(new Promise((done) => { resolve = done; }));
-    render(React.createElement(EntitySearch, { model: searchModel, modelRoot: "fixture.hasm" }));
+    render(React.createElement(SearchFixture));
     fireEvent.change(screen.getByLabelText("Search word"), { target: { value: "old" } });
     fireEvent.click(screen.getByRole("button", { name: "Search", exact: true }));
     fireEvent.change(screen.getByLabelText("Search word"), { target: { value: "new" } });
@@ -103,7 +126,7 @@ describe("Local entity search", () => {
     vi.useFakeTimers();
     try {
       invoke.mockReturnValueOnce(new Promise(() => {}));
-      render(React.createElement(EntitySearch, { model: searchModel, modelRoot: "fixture.hasm" }));
+      render(React.createElement(SearchFixture));
       fireEvent.change(screen.getByLabelText("Search word"), { target: { value: "needle" } });
       fireEvent.click(screen.getByRole("button", { name: "Search", exact: true }));
       await act(() => vi.advanceTimersByTimeAsync(29999));
@@ -294,7 +317,7 @@ describe("EVAL-03 Tauri IPC bridge contract", () => {
     for (const mode of ["Linear", "Logarithmic"]) {
       fireEvent.change(screen.getByLabelText("Time scale"), { target: { value: mode } });
       await waitFor(() => expect(graph().textContent).toContain(`Time (${mode})`));
-      expect(container.querySelector("table")).toBeNull();
+      expect(container.querySelector(".HasmVisualizer_FactTable")).not.toBeNull();
       expect(invoke).toHaveBeenLastCalledWith("compute_visualizer_layout", {
         model, filter: { timeScaleMode: mode, zScaleFactor: 1 },
       });
@@ -348,7 +371,7 @@ describe("EVAL-03 Tauri IPC bridge contract", () => {
     invoke.mockRejectedValueOnce(new Error("Layout calculation stalled"));
     fireEvent.change(screen.getByLabelText("Time scale"), { target: { value: "SequentialIndex" } });
     expect(await screen.findByText("Filter update timed out. Reverting view.")).toBeInTheDocument();
-    expect(container.querySelector("table")).toBeNull();
+    expect(container.querySelector(".HasmVisualizer_FactTable")).not.toBeNull();
     expect(graph().textContent).toContain("Time (Linear)");
     expect(circles().map((circle) => circle.getAttribute("cy"))).toEqual(linearYs);
     const latestIndex = computeVisualizerLayoutJS(model, { timeScaleMode: "Linear" }).nodes3d
@@ -383,9 +406,9 @@ describe("EVAL-03 Tauri IPC bridge contract", () => {
     invoke.mockRejectedValueOnce(new Error("Layout calculation stalled"));
     fireEvent.change(screen.getByLabelText("Time scale"), { target: { value: "SequentialIndex" } });
     expect(await screen.findByText("Filter update timed out. Reverting view.")).toBeInTheDocument();
-    // The failed switch leaves the Linear axis, geometry, and hidden table untouched,
+    // The failed switch leaves the Linear axis, geometry, and FACT table untouched,
     // and no progress overlay may linger after the failure.
-    expect(container.querySelector("table")).toBeNull();
+    expect(container.querySelector(".HasmVisualizer_FactTable")).not.toBeNull();
     expect(graph().textContent).toContain("Time (Linear)");
     expect(circles().map((circle) => circle.getAttribute("cy"))).toEqual(linearYs);
     expect(container.querySelector(".graph-progress")).toBeNull();
