@@ -22,6 +22,7 @@ impl NewModelFixture {
                 model_commands::load_hasm_model_db,
                 model_commands::verify_hasm_storage,
                 entity_editor_commands::load_entity_detail,
+                hasm_lib::hasm::entity_search_commands::search_entities,
                 hasm_lib::hasm::commands::save_fact_detail,
                 visualizer_commands::compute_visualizer_layout,
             ])
@@ -62,6 +63,65 @@ impl NewModelFixture {
     fn load(&self) -> Value {
         self.invoke("load_hasm_model_db", json!({ "path": self.root }))
     }
+}
+
+// TC-03-SEARCH-NATIVE-001: [REQ-03-RULE-025] Real native search dispatch and physical assets.
+#[test]
+fn entity_search_through_registered_invokes() {
+    let fixture = NewModelFixture::create();
+    let model = fixture.load();
+    let id = model["facts"][0]["factId"].as_str().unwrap();
+    let folder = fixture.root.join("FACT").join(id);
+    std::fs::write(folder.join("main.md"), "# searchable-alias\n![photo](asset:searchable-alias)").unwrap();
+    let assets = folder.join("assets").join("nested");
+    std::fs::create_dir_all(&assets).unwrap();
+    std::fs::write(assets.join("photograph-needle.png"), [0, 255, 0]).unwrap();
+    std::fs::write(assets.join("notes.txt"), "Unique text needle \u{65e5}\u{672c}\u{8a9e}").unwrap();
+    for query in ["SEARCHABLE-ALIAS", "photograph-needle", "unique text", "\u{65e5}\u{672c}\u{8a9e}"] {
+        let result = fixture.invoke("search_entities", json!({ "modelRoot": fixture.root, "model": model, "query": query }));
+        assert_eq!(result["results"][0]["entityType"], "FACT");
+        assert_eq!(result["results"][0]["id"], id);
+        assert!(result["warnings"].as_array().unwrap().is_empty(), "{result}");
+    }
+    for (collection, entity_type, prefix) in [
+        ("people", "PERSON", "person"), ("experiences", "EXPERIENCE", "experience"), ("facts", "FACT", "fact"),
+    ] {
+        let mut snapshot = model.clone();
+        snapshot[collection][0][format!("{prefix}Name")] = json!("Unique metadata needle");
+        let result = fixture.invoke("search_entities", json!({ "modelRoot": fixture.root, "model": snapshot, "query": "metadata needle" }));
+        assert_eq!(result["results"][0]["entityType"], entity_type);
+    }
+    fixture.invoke("create_link", json!({ "path": fixture.root, "payload": {
+        "linkType": "references", "linkDescription": "", "securityLevel": 1,
+        "originEntityType": "FACT", "originEntityId": id,
+        "targetEntityType": "EXPERIENCE", "targetEntityId": model["experiences"][0]["experienceId"]
+    }}));
+    let mut model = fixture.load();
+    model["links"][0]["linkName"] = json!("Unique link needle");
+    let result = fixture.invoke("search_entities", json!({ "modelRoot": fixture.root, "model": model, "query": "unique link" }));
+    assert_eq!(result["results"][0]["entityType"], "LINK");
+}
+
+// TC-03-SEARCH-NATIVE-002: [REQ-03-RULE-025] Invalid queries and incomplete reads are explicit.
+#[test]
+fn entity_search_rejects_and_reports_incomplete_reads() {
+    let fixture = NewModelFixture::create();
+    let mut model = fixture.load();
+    assert!(fixture.try_invoke("search_entities", json!({ "modelRoot": fixture.root, "model": model, "query": "  " })).is_err());
+    let id = model["facts"][0]["factId"].as_str().unwrap();
+    let folder = fixture.root.join("FACT").join(id);
+    std::fs::remove_file(folder.join("main.md")).unwrap();
+    let assets = folder.join("assets");
+    std::fs::create_dir_all(&assets).unwrap();
+    std::fs::write(assets.join("large.txt"), vec![b'x'; 2 * 1024 * 1024 + 1]).unwrap();
+    std::fs::write(assets.join("binary.png"), b"binary-only-needle").unwrap();
+    let result = fixture.invoke("search_entities", json!({ "modelRoot": fixture.root, "model": model, "query": "binary-only-needle" }));
+    assert!(result["results"].as_array().unwrap().is_empty());
+    assert!(result["warnings"].as_array().unwrap().len() >= 2);
+    model["facts"][0]["markdownPath"] = json!(std::env::current_exe().unwrap());
+    let result = fixture.invoke("search_entities", json!({ "modelRoot": fixture.root, "model": model, "query": "needle" }));
+    assert!(result["warnings"].as_array().unwrap().iter().any(|warning| warning.as_str().unwrap().contains("outside the workspace")));
+    assert!(result["results"].as_array().unwrap().is_empty());
 }
 
 // TC-04-INTERVAL-004 / TC-03-INTERVAL-003: actual registered creation, load, save and layout.

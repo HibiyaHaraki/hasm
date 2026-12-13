@@ -4,6 +4,58 @@ This document details the visual concept, 3D space mapping logic, state validati
 
 ---
 
+## Local entity search and effect-area flow
+
+`VisualizerPage` mounts host-owned `features/hasm/EntitySearch.jsx` above the
+shared graph. Search submits `{ modelRoot, model, query }` through
+`searchEntities` to the production-registered `search_entities` command.
+The snapshot is the full loaded model, not the graph-scoped model. A blocking
+worker searches names, each stored Markdown path, and the canonical entity
+assets directory recursively. Markdown includes descriptions, aliases and
+serialized asset references. Only the documented UTF-8 text extensions are
+read, up to 2 MiB each; image/PDF extraction is not performed.
+Canonical containment checks and symbolic-link exclusions prevent escaping the
+workspace. Results carry `{ entityType, id, title, matches }`; warnings disclose
+incomplete file searches. No document corpus is returned. Empty input and worker
+errors are explicit. The host ignores abandoned responses and reports a
+30-second timeout. Operation logs use `[SEQ-MD-03][SEARCH]`, never the query or corpus.
+
+Show detail opens the existing typed ticket with full workspace state.
+Show effect area calls `entityEffectModel.js`: direct metadata relationships,
+selected EXPERIENCE descendants (or PERSON-owned branches and descendants),
+their FACTs, and the initial area's incident LINKs/endpoints. LINK expansion
+is one pass, not a transitive connected-component search. Ancestors, owners and
+timeline anchors provide rendering context. The existing shared component
+renders the extracted model through the ordinary native layout command and
+retains scope/budget safeguards. Its optional `viewStateRef.getViewState()`
+captures the full graph before switching; Show full model restores it.
+Ticket route state carries `searchEffect`, `searchQuery`, `fullVisualizerView`
+and the current `visualizerView`, always alongside the full `model`.
+An entity removed during re-verification clears the effect selection with an alert.
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Host as EntitySearch / VisualizerPage
+    participant IPC as search_entities
+    participant Files as Workspace Markdown and assets
+    participant Graph as hasm_visualizer
+    User->>Host: Search word
+    Host->>IPC: Full model snapshot, root, query
+    IPC->>Files: Contained local reads on worker
+    Files-->>IPC: Text or explicit file warnings
+    IPC-->>Host: Typed results and warnings
+    alt Show detail
+        User->>Host: Select result detail
+        Host->>Host: Open typed ticket with full workspace
+    else Show effect area
+        User->>Host: Select result effect area
+        Host->>Graph: Capture full view; render extracted model
+        User->>Host: Show full model
+        Host->>Graph: Restore full model and view
+    end
+```
+
 ## 1. Visual & Conceptual Metaphor: Git-like 3D Timeline
 
 ### Entity marks (REQ-03-RULE-023)

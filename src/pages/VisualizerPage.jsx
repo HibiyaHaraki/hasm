@@ -6,6 +6,8 @@ import { computeVisualizerLayout, subscribeToTauriEvent } from "../features/hasm
 import { useTheme } from "../features/theme/ThemeContext";
 import HasmVisualizerComponent from "../hasm_visualizer/HasmVisualizerComponent.jsx";
 import { createLogger } from "../hasm_logger/src/react/logger.js";
+import { EntitySearch } from "../features/hasm/EntitySearch";
+import { extractEntityEffectModel } from "../features/hasm/entityEffectModel";
 import "./VisualizerPage.css";
 
 const WATCHDOG_MS = 10000;
@@ -85,10 +87,27 @@ const VISUALIZER_LABELS = {
 // [REQ-03-FUNC-302][REQ-03-FUNC-513] Graph selection opens the typed ticket with workspace and view context.
 // [REQ-03-RULE-021] Demo-only product tour after successful graph layout.
 // Create New Entity routes to /entity-create (REQ-08-014).
+// [REQ-03-RULE-025][REQ-03-RULE-026] Local search and reversible effect-area view.
 function VisualizerPage() {
   const { state } = useLocation();
   const navigate = useNavigate();
   const model = state?.model;
+  const [effectEntity, setEffectEntity] = useState(state?.searchEffect ?? null);
+  const [searchQuery, setSearchQuery] = useState(state?.searchQuery ?? "");
+  const [effectError, setEffectError] = useState("");
+  const viewStateRef = useRef(null);
+  const fullViewRef = useRef(state?.fullVisualizerView ?? state?.visualizerView);
+  const effectSelection = useMemo(() => {
+    if (!effectEntity || !model) return { model };
+    try { return { model: extractEntityEffectModel(model, effectEntity.entityType, effectEntity.id) }; }
+    catch (error) { return { model, error: error.message }; }
+  }, [model, effectEntity]);
+  useEffect(() => {
+    if (!effectSelection.error) return;
+    logger.error("[SEQ-MD-03][SEARCH] effect selection is unavailable", effectSelection.error);
+    setEffectError(effectSelection.error);
+    setEffectEntity(null);
+  }, [effectSelection.error]);
   const { activePatternId } = useTheme();
   const watchdogRef = useRef();
   const isFilterUpdateRef = useRef(false);
@@ -210,8 +229,10 @@ function VisualizerPage() {
   }, [fail, model, resetWatchdog]);
 
   const openEntityTicket = useCallback((node, visualizerView) => {
-    navigate(`/entity-detail/${node.entityType}/${node.id}`, { state: { ...state, model, visualizerView, isVerified: state?.isVerified !== false } });
-  }, [model, navigate, state]);
+    navigate(`/entity-detail/${node.entityType}/${node.id}`, { state: { ...state, model, visualizerView,
+      searchEffect: effectEntity, searchQuery, fullVisualizerView: effectEntity ? fullViewRef.current : visualizerView,
+      isVerified: state?.isVerified !== false } });
+  }, [model, navigate, state, effectEntity, searchQuery]);
 
   const factDatesById = useMemo(() => new Map((model?.facts || []).map((fact) => [fact.factId, fact.occurredAt])), [model]);
 
@@ -219,18 +240,43 @@ function VisualizerPage() {
 
   return (
     <>
+    <EntitySearch model={model} modelRoot={state.path} initialQuery={searchQuery}
+      onOpenDetail={(result, query) => {
+        const visualizerView = viewStateRef.current?.getViewState();
+        navigate(`/entity-detail/${result.entityType}/${result.id}`, { state: { ...state, model,
+          visualizerView, searchQuery: query,
+          searchEffect: effectEntity, fullVisualizerView: effectEntity ? fullViewRef.current : visualizerView, isVerified: true } });
+      }}
+      onShowEffect={(result, query) => {
+        try {
+          extractEntityEffectModel(model, result.entityType, result.id);
+          if (!effectEntity) fullViewRef.current = viewStateRef.current?.getViewState();
+          setEffectEntity(result);
+          setSearchQuery(query);
+          setEffectError("");
+          logger.info("[SEQ-MD-03][SEARCH] showing entity effect area");
+        } catch (error) {
+          logger.error("[SEQ-MD-03][SEARCH] effect area failed", error);
+          setEffectError(error.message);
+        }
+      }} />
+    {effectError ? <p role="alert">{effectError}</p> : null}
     <HasmVisualizerComponent
+      key={effectEntity ? `${effectEntity.entityType}:${effectEntity.id}` : "full-model"}
+      viewStateRef={viewStateRef}
       colorPattern={activePatternId}
       labels={VISUALIZER_LABELS}
-      model={model}
-      initialViewState={state?.visualizerView}
+      model={effectSelection.model}
+      initialViewState={effectEntity ? (state?.searchEffect?.id === effectEntity.id ? state?.visualizerView : null) : fullViewRef.current}
       computeLayout={computeLayout}
       onSelectNode={openEntityTicket}
       getNodeHref={(node) => `/entity-detail/${node.entityType}/${node.id}`}
       factDatesById={factDatesById}
       headerSlot={(
         <div className="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-2">
-          <h1 className="mb-0">Commit graph</h1>
+          <h1 className="mb-0">{effectEntity ? `Effect area: ${effectEntity.title}` : "Commit graph"}</h1>
+          {effectEntity ? <><p>Direct relationships, EXPERIENCE descendants and their FACTs, with timeline context.</p>
+            <Button className="btn-hasm-outline" variant="outline-secondary" onClick={() => setEffectEntity(null)}>Show full model</Button></> : null}
           {isTutorial ? <Button variant="outline-secondary" className="btn-hasm-outline"
             disabled={renderState.loading}
             onClick={() => setTourOpen(true)}>Replay tour</Button> : null}

@@ -2,6 +2,12 @@
 
 This document explains the screen flow design, sequence mapping, React routing, state architecture, and complete CRUD / graph-binding lifecycle across the HASM Desktop Application (`hasm-desktop`).
 
+The commit-graph page searches entity names, Markdown and local text assets.
+Each result opens a typed detail ticket or an effect-area graph of direct
+relationships and selected EXPERIENCE descendants with their FACTs. Returning
+to the full graph restores its view; ticket navigation retains the full workspace.
+See [SEQ-03 search](./12-SEQ-03_Visualizer.md#local-entity-search-and-effect-area-flow).
+
 Form typography and inline add/remove controls follow the shared
 [HASM form and inline-action policy](../design-policy.md).
 

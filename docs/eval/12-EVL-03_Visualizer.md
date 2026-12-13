@@ -8,6 +8,23 @@ Automated React and IPC coverage for this specification runs through `npm run te
 
 ## Automated Test Inventory
 
+### Local search and effect area
+
+| Test ID | Trace Requirement ID | Test Type | Test name / evidence |
+| --- | --- | --- | --- |
+| `TC-03-SEARCH-001` | `REQ-03-RULE-025`, `REQ-03-RULE-026` | Positive (GUI / IPC) | `test/eval-03-ipc.test.js`: submit through the real API wrapper, show effect graph, restore full graph and open typed detail with full model. |
+| `TC-03-SEARCH-002` | `REQ-03-RULE-025` | Negative (GUI) | `test/eval-03-ipc.test.js`: empty query, rejected search and incomplete-search warnings remain visible. |
+| `TC-03-SEARCH-003` | `REQ-03-RULE-025` | Negative (Abandoned Request) | `test/eval-03-ipc.test.js`: an old result cannot replace a newer search after query editing. |
+| `TC-03-SEARCH-004` | `REQ-03-RULE-025` | Negative (Timeout) | `test/eval-03-ipc.test.js`: no timeout at 29,999ms, explicit failure at 30,000ms, and search can be retried. |
+| `TC-03-EFFECT-001` | `REQ-03-RULE-026` | Positive (Model) | `test/eval-03-ipc.test.js`: descendants, FACTs, incident LINK endpoints, ancestor context and source immutability. |
+| `TC-03-EFFECT-002` | `REQ-03-RULE-026` | Negative (Model) | `test/eval-03-ipc.test.js`: cyclic ancestry terminates, unrelated/transitively linked entities stay excluded and missing selection rejects. |
+| `TC-03-EFFECT-003` | `REQ-03-RULE-026` | Negative (Reload) | `test/eval-03-ipc.test.js`: an unavailable saved selection reports an alert and restores the full graph rather than crashing. |
+| `TC-03-SEARCH-NATIVE-001` | `REQ-03-RULE-025` | Positive (Registered Native IPC) | `entity_search_through_registered_invokes` in `src-tauri/tests/model_initialization_ipc.rs`: all entity types, Markdown aliases, nested filename and UTF-8 asset contents. |
+| `TC-03-SEARCH-NATIVE-002` | `REQ-03-RULE-025` | Negative (Registered Native IPC) | `entity_search_rejects_and_reports_incomplete_reads` in `src-tauri/tests/model_initialization_ipc.rs`: empty query, missing files, oversized text, binary exclusion, and outside-workspace Markdown. |
+
+Run `npm run test:eval-03` and, from `src-tauri`,
+`cargo test --test model_initialization_ipc entity_search`.
+
 ### Entity type marks
 
 | Test ID | Trace Requirement ID | Test Type | Test name / evidence |
