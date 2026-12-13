@@ -139,6 +139,11 @@ export function computeVisualizerLayout(model, filter) {
   return invoke("compute_visualizer_layout", { model, filter });
 }
 
+// [SEQ-MD-03][REQ-03-RULE-025] Search the loaded workspace's Markdown and local assets.
+export function searchEntities(modelRoot, model, query) {
+  return invoke("search_entities", { modelRoot, model, query });
+}
+
 // [SEQ-MD-08][REQ-04-RULE-010] Creates a PERSON (optionally with a Life EXPERIENCE bootstrap) carrying
 // the shared external URL array; see REQ-08-010 / REQ-08-015.
 export function createPerson(path, payload) {

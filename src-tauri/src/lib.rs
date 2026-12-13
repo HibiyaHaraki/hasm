@@ -67,6 +67,7 @@ pub fn run() {
             hasm::entity_deletion_commands::convert_entity,
             hasm::visualizer_commands::compute_visualizer_layout,
             hasm::entity_editor_commands::load_entity_detail,
+            hasm::entity_search_commands::search_entities,
             hasm::entity_editor_commands::check_entity_mtime,
             hasm::entity_editor_commands::reload_entity_markdown,
             hasm::external_editor_commands::launch_external_markdown_app,

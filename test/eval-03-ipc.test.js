@@ -1,6 +1,6 @@
 import React from "react";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const invoke = vi.fn();
@@ -10,8 +10,170 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn().mockResolvedValue(() =
 const api = await import("../src/features/hasm/api.js");
 const { default: VisualizerPage } = await import("../src/pages/VisualizerPage.jsx");
 const { computeVisualizerLayoutJS } = await import("../src/hasm_visualizer/layoutCalculator.js");
+const { extractEntityEffectModel } = await import("../src/features/hasm/entityEffectModel.js");
+const { default: HasmVisualizerComponent } = await import("../src/hasm_visualizer/HasmVisualizerComponent.jsx");
 
 afterEach(() => { cleanup(); invoke.mockReset(); vi.restoreAllMocks(); });
+
+const searchModel = {
+  people: [{ personId: "p", personName: "Ada" }],
+  experiences: [
+    { experienceId: "root", experienceName: "Research", personId: "p", parentExperienceIds: [] },
+    { experienceId: "child", experienceName: "Child", personId: "p", parentExperienceIds: ["root"] },
+    { experienceId: "grandchild", experienceName: "Grandchild", personId: "p", parentExperienceIds: ["child"] },
+    { experienceId: "other", experienceName: "Other", personId: "p", parentExperienceIds: [] },
+  ],
+  facts: [
+    { factId: "f1", factName: "First", experienceIds: ["child"], occurredAt: "2026-01-01" },
+    { factId: "f2", factName: "Second", experienceIds: ["grandchild"], occurredAt: "2026-01-02" },
+    { factId: "f3", factName: "Related", experienceIds: ["other"], occurredAt: "2026-01-03" },
+    { factId: "f4", factName: "Unrelated", experienceIds: ["other"], occurredAt: "2026-01-04" },
+  ],
+  links: [
+    { linkId: "l1", relatedIds: ["f1", "f3"] },
+    { linkId: "l2", relatedIds: ["f3", "f4"] },
+  ],
+};
+const SearchFixture = () => React.createElement(HasmVisualizerComponent, {
+  model: searchModel,
+  searchEntities: (query, model) => api.withTimeout(api.searchEntities("fixture.hasm", model, query), 30000, "Search timed out. Try again."),
+});
+
+describe("Local entity search", () => {
+  it("TC-03-SEARCH-GRAPH-005 passes the minimum result model through the real layout invoke", async () => {
+    const result = { entityType: "FACT", id: "f3", title: "Related", matches: ["Markdown"] };
+    invoke.mockImplementation((command, body) => command === "search_entities"
+      ? Promise.resolve({ results: [result], warnings: [] })
+      : computeVisualizerLayoutJS(body.model, body.filter));
+    render(React.createElement(MemoryRouter, { initialEntries: [{ pathname: "/visualizer", state: {
+      model: searchModel, path: "fixture.hasm", isVerified: true,
+      visualizerView: { scope: { personIds: [], experienceIds: ["child"] }, viewMode: "2d" },
+    } }] }, React.createElement(VisualizerPage)));
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("compute_visualizer_layout", expect.any(Object)));
+    fireEvent.change(screen.getByLabelText("Search word"), { target: { value: "related" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search", exact: true }));
+    fireEvent.click(await screen.findByRole("button", { name: "Show all in Graph" }));
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("compute_visualizer_layout", expect.objectContaining({
+      model: expect.objectContaining({ facts: [searchModel.facts[2]], links: [] }),
+    })));
+    expect(invoke).toHaveBeenCalledWith("search_entities", { modelRoot: "fixture.hasm", model: searchModel, query: "related" });
+  });
+
+  it("TC-03-SEARCH-001 submits GUI search, shows effect area, restores full view and opens detail with full workspace", async () => {
+    const result = { entityType: "EXPERIENCE", id: "root", title: "Research", matches: ["Markdown"] };
+    invoke.mockImplementation((command, body) => command === "search_entities"
+      ? Promise.resolve({ results: [result], warnings: [] })
+      : computeVisualizerLayoutJS(body.model, body.filter));
+    const Detail = () => {
+      const location = useLocation();
+      return React.createElement("p", null, `Ticket ${location.pathname} full facts ${location.state.model.facts.length} query ${location.state.searchQuery}`);
+    };
+    render(React.createElement(MemoryRouter, {
+      initialEntries: [{ pathname: "/visualizer", state: { model: searchModel, path: "fixture.hasm", isVerified: true } }],
+    }, React.createElement(Routes, null,
+      React.createElement(Route, { path: "/visualizer", element: React.createElement(VisualizerPage) }),
+      React.createElement(Route, { path: "/entity-detail/:type/:id", element: React.createElement(Detail) }))));
+    await screen.findByRole("heading", { name: "Commit graph" });
+    fireEvent.change(screen.getByLabelText("Z scale"), { target: { value: "1.7" } });
+    fireEvent.change(screen.getByLabelText("Search word"), { target: { value: "  research  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Search", exact: true }));
+    await screen.findByRole("button", { name: "Show effect area: Research" });
+    expect(invoke).toHaveBeenCalledWith("search_entities", { modelRoot: "fixture.hasm", model: searchModel, query: "research" });
+    fireEvent.click(screen.getByRole("button", { name: "Show effect area: Research" }));
+    await screen.findByRole("heading", { name: "Effect area: Research" });
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("compute_visualizer_layout", expect.objectContaining({
+      model: expect.objectContaining({ facts: searchModel.facts.slice(0, 3), links: [searchModel.links[0]] }),
+    })));
+    fireEvent.click(screen.getByRole("button", { name: "Show full model" }));
+    await screen.findByRole("heading", { name: "Commit graph" });
+    expect(screen.getByLabelText("Z scale")).toHaveValue("1.7");
+    fireEvent.click(screen.getByRole("button", { name: "Show detail: Research" }));
+    await screen.findByText("Ticket /entity-detail/EXPERIENCE/root full facts 4 query research", { exact: false });
+  });
+
+  it("TC-03-SEARCH-002 exposes empty input, search failures, no matches and incomplete reads", async () => {
+    render(React.createElement(SearchFixture));
+    fireEvent.click(screen.getByRole("button", { name: "Search", exact: true }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a search word.");
+    expect(invoke).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Search word"), { target: { value: "needle" } });
+    invoke.mockRejectedValueOnce(new Error("Cannot read workspace"));
+    fireEvent.click(screen.getByRole("button", { name: "Search", exact: true }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Cannot read workspace"));
+    invoke.mockResolvedValueOnce({ results: [], warnings: ["Missing Markdown"] });
+    fireEvent.click(screen.getByRole("button", { name: "Search", exact: true }));
+    await screen.findByText("No matching entities.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Search is incomplete:Missing Markdown");
+  });
+
+  it("TC-03-SEARCH-003 ignores abandoned responses after the query changes", async () => {
+    let resolve;
+    invoke.mockReturnValueOnce(new Promise((done) => { resolve = done; }));
+    render(React.createElement(SearchFixture));
+    fireEvent.change(screen.getByLabelText("Search word"), { target: { value: "old" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search", exact: true }));
+    fireEvent.change(screen.getByLabelText("Search word"), { target: { value: "new" } });
+    invoke.mockResolvedValueOnce({ results: [], warnings: [] });
+    fireEvent.click(screen.getByRole("button", { name: "Search", exact: true }));
+    await screen.findByText("No matching entities.");
+    resolve({ results: [{ id: "root", entityType: "EXPERIENCE", title: "Old result", matches: ["Name"] }], warnings: [] });
+    await act(async () => {});
+    expect(screen.queryByText("Old result")).not.toBeInTheDocument();
+    expect(screen.getByText("No matching entities.")).toBeInTheDocument();
+  });
+
+  it("TC-03-SEARCH-004 reports the exact 30-second search timeout", async () => {
+    vi.useFakeTimers();
+    try {
+      invoke.mockReturnValueOnce(new Promise(() => {}));
+      render(React.createElement(SearchFixture));
+      fireEvent.change(screen.getByLabelText("Search word"), { target: { value: "needle" } });
+      fireEvent.click(screen.getByRole("button", { name: "Search", exact: true }));
+      await act(() => vi.advanceTimersByTimeAsync(29999));
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(screen.getByRole("alert")).toHaveTextContent("Search timed out. Try again.");
+      expect(screen.getByRole("button", { name: "Search", exact: true })).toBeEnabled();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("TC-03-EFFECT-003 reports an unavailable saved selection and restores the full graph", async () => {
+    invoke.mockImplementation((_command, body) => computeVisualizerLayoutJS(body.model, body.filter));
+    render(React.createElement(MemoryRouter, { initialEntries: [{ pathname: "/visualizer", state: {
+      model: searchModel, path: "fixture.hasm", isVerified: true,
+      searchEffect: { entityType: "FACT", id: "missing", title: "Removed" },
+    } }] }, React.createElement(VisualizerPage)));
+    await screen.findByRole("heading", { name: "Commit graph" });
+    expect(screen.getByRole("alert")).toHaveTextContent("The searched entity is no longer available.");
+  });
+
+  it("TC-03-EFFECT-001 includes descendants and direct LINK endpoints without mutating the model", () => {
+    const original = structuredClone(searchModel);
+    const effect = extractEntityEffectModel(searchModel, "EXPERIENCE", "root");
+    expect(effect.experiences.map((item) => item.experienceId)).toEqual(["root", "child", "grandchild", "other"]);
+    expect(effect.facts.map((item) => item.factId)).toEqual(["f1", "f2", "f3"]);
+    expect(effect.links.map((item) => item.linkId)).toEqual(["l1"]);
+    expect(effect.people).toEqual(searchModel.people);
+    expect(searchModel).toEqual(original);
+    const personEffect = extractEntityEffectModel(searchModel, "PERSON", "p");
+    expect(personEffect.facts).toHaveLength(4);
+    const factEffect = extractEntityEffectModel(searchModel, "FACT", "f1");
+    expect(factEffect.facts.map((item) => item.factId)).not.toContain("f2");
+    expect(factEffect.experiences.map((item) => item.experienceId)).toContain("root");
+    const linkEffect = extractEntityEffectModel(searchModel, "LINK", "l1");
+    expect(linkEffect.links.map((item) => item.linkId)).toEqual(["l1"]);
+  });
+
+  it("TC-03-EFFECT-002 terminates cyclic ancestry and excludes unrelated transitive LINKs", () => {
+    const cyclic = structuredClone(searchModel);
+    cyclic.experiences[0].parentExperienceIds = ["grandchild"];
+    const effect = extractEntityEffectModel(cyclic, "EXPERIENCE", "root");
+    expect(effect.links.map((item) => item.linkId)).toEqual(["l1"]);
+    expect(effect.facts.map((item) => item.factId)).not.toContain("f4");
+    expect(() => extractEntityEffectModel(searchModel, "FACT", "missing")).toThrow("no longer available");
+    expect(() => extractEntityEffectModel(searchModel, "FACT", "root")).toThrow("no longer available");
+  });
+});
 
 describe("EVAL-03 Tauri IPC bridge contract", () => {
   it("TC-03-IPC-001 invokes compute_visualizer_layout with model and filter", () => {
@@ -155,7 +317,7 @@ describe("EVAL-03 Tauri IPC bridge contract", () => {
     for (const mode of ["Linear", "Logarithmic"]) {
       fireEvent.change(screen.getByLabelText("Time scale"), { target: { value: mode } });
       await waitFor(() => expect(graph().textContent).toContain(`Time (${mode})`));
-      expect(container.querySelector("table")).toBeNull();
+      expect(container.querySelector(".HasmVisualizer_FactTable")).not.toBeNull();
       expect(invoke).toHaveBeenLastCalledWith("compute_visualizer_layout", {
         model, filter: { timeScaleMode: mode, zScaleFactor: 1 },
       });
@@ -209,7 +371,7 @@ describe("EVAL-03 Tauri IPC bridge contract", () => {
     invoke.mockRejectedValueOnce(new Error("Layout calculation stalled"));
     fireEvent.change(screen.getByLabelText("Time scale"), { target: { value: "SequentialIndex" } });
     expect(await screen.findByText("Filter update timed out. Reverting view.")).toBeInTheDocument();
-    expect(container.querySelector("table")).toBeNull();
+    expect(container.querySelector(".HasmVisualizer_FactTable")).not.toBeNull();
     expect(graph().textContent).toContain("Time (Linear)");
     expect(circles().map((circle) => circle.getAttribute("cy"))).toEqual(linearYs);
     const latestIndex = computeVisualizerLayoutJS(model, { timeScaleMode: "Linear" }).nodes3d
@@ -244,9 +406,9 @@ describe("EVAL-03 Tauri IPC bridge contract", () => {
     invoke.mockRejectedValueOnce(new Error("Layout calculation stalled"));
     fireEvent.change(screen.getByLabelText("Time scale"), { target: { value: "SequentialIndex" } });
     expect(await screen.findByText("Filter update timed out. Reverting view.")).toBeInTheDocument();
-    // The failed switch leaves the Linear axis, geometry, and hidden table untouched,
+    // The failed switch leaves the Linear axis, geometry, and FACT table untouched,
     // and no progress overlay may linger after the failure.
-    expect(container.querySelector("table")).toBeNull();
+    expect(container.querySelector(".HasmVisualizer_FactTable")).not.toBeNull();
     expect(graph().textContent).toContain("Time (Linear)");
     expect(circles().map((circle) => circle.getAttribute("cy"))).toEqual(linearYs);
     expect(container.querySelector(".graph-progress")).toBeNull();

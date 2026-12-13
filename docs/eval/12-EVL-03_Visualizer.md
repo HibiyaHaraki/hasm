@@ -8,6 +8,34 @@ Automated React and IPC coverage for this specification runs through `npm run te
 
 ## Automated Test Inventory
 
+### Local search and effect area
+
+| Test ID | Trace Requirement ID | Test Type | Test name / evidence |
+| --- | --- | --- | --- |
+| `TC-03-SEARCH-001` | `REQ-03-RULE-025`, `REQ-03-RULE-026` | Positive (GUI / IPC) | `test/eval-03-ipc.test.js`: submit through the real API wrapper, show effect graph, restore full graph and open typed detail with full model. |
+| `TC-03-SEARCH-002` | `REQ-03-RULE-025` | Negative (GUI) | `test/eval-03-ipc.test.js`: empty query, rejected search and incomplete-search warnings remain visible. |
+| `TC-03-SEARCH-003` | `REQ-03-RULE-025` | Negative (Abandoned Request) | `test/eval-03-ipc.test.js`: an old result cannot replace a newer search after query editing. |
+| `TC-03-SEARCH-004` | `REQ-03-RULE-025` | Negative (Timeout) | `test/eval-03-ipc.test.js`: no timeout at 29,999ms, explicit failure at 30,000ms, and search can be retried. |
+| `TC-03-SEARCH-GRAPH-001` | `REQ-03-RULE-027` | Positive (2D Graph) | `test/visualizer-search.test.jsx`: matches do not change the graph; selection strengthens emphasis; result scope and previous scope restore. |
+| `TC-03-SEARCH-GRAPH-002` | `REQ-03-RULE-027` | Positive (Tables and XY) | `test/visualizer-search.test.jsx`: independent 2D table toggles and XY match and selection emphasis. |
+| `TC-03-SEARCH-GRAPH-003` | `REQ-03-RULE-027` | Negative (Scope) | `test/visualizer-search.test.jsx`: absent IDs and unrelated LINKs are excluded without mutating the model. |
+| `TC-03-SEARCH-GRAPH-004` | `REQ-03-RULE-027` | Positive (3D Graph) | `test/visualizer-camera.test.jsx`: 3D matches and selected matches receive distinct emphasis and reset correctly. |
+| `TC-03-SEARCH-GRAPH-005` | `REQ-03-RULE-027` | Positive (GUI / IPC) | `test/eval-03-ipc.test.js`: result scoping reaches the registered layout API wrapper and search receives the full model. |
+| `TC-03-SEARCH-GRAPH-006` | `REQ-03-RULE-027` | Negative (Provider) | `test/visualizer-search.test.jsx`: malformed provider responses show an explicit error. |
+| `TC-03-SEARCH-GRAPH-007` | `REQ-03-RULE-027` | Positive (2D LINK) | `test/visualizer-search.test.jsx`: LINK matches and selection use distinct emphasis and reset correctly. |
+| `TC-03-EFFECT-001` | `REQ-03-RULE-026` | Positive (Model) | `test/eval-03-ipc.test.js`: descendants, FACTs, incident LINK endpoints, ancestor context and source immutability. |
+| `TC-03-EFFECT-002` | `REQ-03-RULE-026` | Negative (Model) | `test/eval-03-ipc.test.js`: cyclic ancestry terminates, unrelated/transitively linked entities stay excluded and missing selection rejects. |
+| `TC-03-EFFECT-003` | `REQ-03-RULE-026` | Negative (Reload) | `test/eval-03-ipc.test.js`: an unavailable saved selection reports an alert and restores the full graph rather than crashing. |
+| `TC-03-SEARCH-NATIVE-001` | `REQ-03-RULE-025` | Positive (Registered Native IPC) | `entity_search_through_registered_invokes` in `src-tauri/tests/model_initialization_ipc.rs`: all entity types, Markdown aliases, nested filename and UTF-8 asset contents. |
+| `TC-03-SEARCH-NATIVE-002` | `REQ-03-RULE-025` | Negative (Registered Native IPC) | `entity_search_rejects_and_reports_incomplete_reads` in `src-tauri/tests/model_initialization_ipc.rs`: empty query, missing files, oversized text, binary exclusion, and outside-workspace Markdown. |
+
+Run `npm run test:eval-03` and, from `src-tauri`,
+`cargo test --test model_initialization_ipc entity_search`.
+
+The result-scope anchor selection is currently heuristic. These tests do not
+establish that every resulting scope is globally minimal, as required by
+`REQ-03-RULE-027`.
+
 ### Entity type marks
 
 | Test ID | Trace Requirement ID | Test Type | Test name / evidence |
@@ -50,7 +78,7 @@ overlapping intervals; automated scene tests do not claim real-GPU validation.
 | `TC-03-SCOPE-006`, `TC-03-SCOPE-007` | `test/visualizer-scope.test.js` via `npm run test:eval-03` | Frontend: EVAL-03 React and IPC tests |
 | `TC-03-IPC-002` GUI controls through real API wrapper to mocked Tauri invoke | `test/eval-03-ipc.test.js` via `npm run test:eval-03` | Frontend: EVAL-03 React and IPC tests |
 | `TC-03-IPC-003` IPC payload through real host and 2D SVG renderer: six dashed segments for four mixed FACT/EXPERIENCE endpoints, hover emphasis, shared LINK ticket navigation | `test/eval-03-ipc.test.js` via `npm run test:eval-03` | Frontend: EVAL-03 React and IPC tests |
-| `TC-03-IPC-005` GUI time-mode changes through real IPC wrapper and SVG renderer: hidden table, chronological scaled Y, simultaneous/reflected FACT alignment, date ticks, hover, native scrolling, ticket navigation, SequentialIndex restoration | `test/eval-03-ipc.test.js` via `npm run test:eval-03` | Frontend: EVAL-03 React and IPC tests |
+| `TC-03-IPC-005` GUI time-mode changes through real IPC wrapper and SVG renderer: optional table, chronological scaled Y, simultaneous/reflected FACT alignment, date ticks, hover, native scrolling, ticket navigation, SequentialIndex restoration | `test/eval-03-ipc.test.js` via `npm run test:eval-03` | Frontend: EVAL-03 React and IPC tests |
 | `TC-03-VIEW-007` populated, empty and unnamed 2D EXPERIENCE lane buttons open the real detail page through its JS IPC wrapper | `test/visualizer-view.test.jsx` via `npm run test:eval-03` | Frontend: EVAL-03 React and IPC tests |
 | `TC-03-2D-TIME-001` empty/simultaneous timelines, exact distance ratios, and 0.5x/2x timeline scaling | `node --test src/hasm_visualizer/test/twoCommitGraph.test.js` | Local shared-package regression |
 | `TC-03-IPC-004` native generated invoke returns all six supported pairs, matching endpoint coordinates and original LINK identity, ignoring PERSON and duplicate IDs | `visualizer_commands_link_endpoints_through_registered_invoke` in `src-tauri/tests/entity_editor_commands_ipc.rs` via `cargo test --test entity_editor_commands_ipc visualizer_commands_link_endpoints_through_registered_invoke` | Rust: EVAL-03 Rust visualizer tests |
@@ -156,7 +184,7 @@ Browser acceptance additionally checks actual table row centers against SVG FACT
 0.5x, 1x, and 2x in SequentialIndex, verifies alignment while vertically scrolling, and verifies the FACT/Time
 table follows the last lane on narrow screens through horizontal scrolling. These are real
 browser measurements, not coverage provided by the opt-in placeholder geometry smoke test.
-For Linear and Logarithmic, verify no FACT table is visible, simultaneous FACTs share a
+For Linear and Logarithmic, verify the optional FACT table is independent of the timeline, simultaneous FACTs share a
 horizontal level, dates follow the Y-axis and remain aligned while scrolling, hover shows
 the FACT name/date, and switching back restores the original SequentialIndex presentation.
 
@@ -217,7 +245,7 @@ These unit and component tests focus on `VisualizerPage.tsx`, Watchdog Timer pro
 | **TC-03-XY-002** | `REQ-03-RULE-007` | Negative (Malformed Hierarchy) | `test/visualizer-view.test.jsx` :: `TC-03-XY-002 keeps malformed hierarchy positions finite and deterministic`; Rust `survives_cyclic_and_missing_parent_references` | 1. Calculate positions for cyclic parents and a missing parent reference. 2. Repeat the layout. | 1. The calculation terminates and all EXPERIENCE coordinates are finite. 2. Repeated calculations return the same coordinates without adding nodes for missing parents. |
 | **TC-03-IPC-003** | `REQ-03-RULE-012``REQ-03-RULE-013` | Positive (LINK Segments) | `test/eval-03-ipc.test.js` :: `TC-03-IPC-003 renders all six mixed-type IPC LINK segments in 2D and opens their shared ticket` | 1. Deliver six mixed FACT/EXPERIENCE LINK segments through the real IPC payload.<br/>2. Hover endpoints and click a segment. | 1. All six segments render with endpoint IDs, hovering an endpoint emphasizes its incident segments, and clicking any segment opens the shared LINK ticket. |
 | **TC-03-IPC-005** | `REQ-03-RULE-008``REQ-03-FUNC-204``REQ-03-FUNC-301``REQ-03-FUNC-305``REQ-03-FUNC-512` | Positive (Adaptive Time Axis) | `test/eval-03-ipc.test.js` :: `TC-03-IPC-005 switches real 2D time axes through invoke...` | 1. Switch Linear/Logarithmic/SequentialIndex through the real IPC wrapper. | 1. The axis ticks and date labels derive from the rendered FACT coordinates and re-render per mode without an xy grid; chronological ordering and distance ratios are retained; hover shows FACT name/date. |
-| **TC-03-IPC-006** | `REQ-03-RULE-008``REQ-03-FUNC-202``REQ-03-FUNC-204``REQ-03-FUNC-305``REQ-03-FUNC-512` | Negative (Axis Reversion) | `test/eval-03-ipc.test.js` :: `TC-03-IPC-006 preserves the previous 2D time axis when a mode switch fails` | 1. Render the Linear axis.<br/>2. Fail the switch back to SequentialIndex. | 1. The previous Linear axis, geometry, and hidden table are preserved with the error notice shown.<br/>2. No progress overlay lingers after the failure. |
+| **TC-03-IPC-006** | `REQ-03-RULE-008``REQ-03-FUNC-202``REQ-03-FUNC-204``REQ-03-FUNC-305``REQ-03-FUNC-512` | Negative (Axis Reversion) | `test/eval-03-ipc.test.js` :: `TC-03-IPC-006 preserves the previous 2D time axis when a mode switch fails` | 1. Render the Linear axis.<br/>2. Fail the switch back to SequentialIndex. | 1. The previous Linear axis, geometry, and FACT table are preserved with the error notice shown.<br/>2. No progress overlay lingers after the failure. |
 | **TC-03-IPC-007** | `REQ-03-RULE-007` | Positive (Invoke-Backed Relationship Layout) | `src-tauri/tests/eval03_visualizer_ipc.rs` :: `eval03_applies_parent_centroid_and_link_weight_through_registered_invoke` | 1. Invoke the registered layout command with two roots and two linked children. 2. Add a second LINK between the children and invoke again. | 1. Child-layer mean Y matches the parent centroid and coordinates remain finite. 2. The accumulated LINK weight reduces the linked siblings' Y gap through the actual Tauri invoke. |
 
 ---

@@ -4,6 +4,85 @@ This document details the visual concept, 3D space mapping logic, state validati
 
 ---
 
+## Local entity search and effect-area flow
+
+The shared visualizer owns search controls, result tables, graph emphasis and
+result scoping. Its optional provider receives the full model and query;
+without one, it searches names in the supplied model. `VisualizerPage` supplies
+the workspace provider and ticket navigation. Search submits `{ modelRoot, model, query }` through
+`searchEntities` to the production-registered `search_entities` command.
+The snapshot is the full loaded model, not the graph-scoped model. A blocking
+worker searches names, each stored Markdown path, and the canonical entity
+assets directory recursively. Markdown includes descriptions, aliases and
+serialized asset references. Only the documented UTF-8 text extensions are
+read, up to 2 MiB each; image/PDF extraction is not performed.
+Canonical containment checks and symbolic-link exclusions prevent escaping the
+workspace. Results carry `{ entityType, id, title, matches }`; warnings disclose
+incomplete file searches. No document corpus is returned. Empty input and worker
+errors are explicit. The host ignores abandoned responses and reports a
+30-second timeout. Operation logs use `[SEQ-MD-03][SEARCH]`, never the query or corpus.
+
+Searching does not change the graph model or scope. Matched rendered entities
+are emphasized, and selecting a result strengthens its emphasis without opening
+the ticket. The search table has a separate Show detail action. In 2D the FACT
+and search tables have independent toggles; the FACT table defaults on. In 3D
+and XY, a toggle shows the results beside the graph. FACTs have no XY marker
+and PERSONs have no graph marker; the table identifies unrepresented results.
+
+When matching EXPERIENCEs, FACTs or LINKs are absent from the rendered payload,
+a dismissible Show all in Graph popup offers a result scope. The shared
+`searchModel.js` retains matched entities, LINK endpoints, FACT memberships,
+EXPERIENCE ancestors and owners, plus one deterministic FACT anchor for an
+otherwise empty selected timeline when available. Anchor selection prefers
+shared FACTs but is heuristic, so the resulting scope is not guaranteed to be
+globally smallest; the UI discloses this limitation. It does not expand unrelated
+LINKs or descendants. The scope and FACT budgets remain in force; any results
+still excluded or lacking geometry are disclosed in the table. Restore previous
+graph returns the former scope and camera/scroll state.
+
+Show detail opens the existing typed ticket with full workspace state.
+Show effect area calls `entityEffectModel.js`: direct metadata relationships,
+selected EXPERIENCE descendants (or PERSON-owned branches and descendants),
+their FACTs, and the initial area's incident LINKs/endpoints. LINK expansion
+is one pass, not a transitive connected-component search. Ancestors, owners and
+timeline anchors provide rendering context. The existing shared component
+renders the extracted model through the ordinary native layout command and
+retains scope/budget safeguards. Its optional `viewStateRef.getViewState()`
+captures the full graph before switching; Show full model restores it.
+Ticket route state carries `searchEffect`, `searchQuery`, `fullVisualizerView`
+and the current `visualizerView`, always alongside the full `model`.
+An entity removed during re-verification clears the effect selection with an alert.
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Host as VisualizerPage
+    participant IPC as search_entities
+    participant Files as Workspace Markdown and assets
+    participant Graph as hasm_visualizer
+    User->>Graph: Search word
+    Graph->>Host: Search full loaded model
+    Host->>IPC: Full model snapshot, root, query
+    IPC->>Files: Contained local reads on worker
+    Files-->>IPC: Text or explicit file warnings
+    IPC-->>Host: Typed results and warnings
+    Host-->>Graph: Typed results and warnings
+    Graph->>Graph: Highlight rendered matches and show results
+    opt Results outside rendered model
+        User->>Graph: Show all in Graph
+        Graph->>Graph: Derive result scope and recompute layout
+    end
+    alt Show detail
+        User->>Host: Select result detail
+        Host->>Host: Open typed ticket with full workspace
+    else Show effect area
+        User->>Host: Select result effect area
+        Host->>Graph: Capture full view; render extracted model
+        User->>Host: Show full model
+        Host->>Graph: Restore full model and view
+    end
+```
+
 ## 1. Visual & Conceptual Metaphor: Git-like 3D Timeline
 
 ### Entity marks (REQ-03-RULE-023)
@@ -192,7 +271,7 @@ The current implementation owns the entire visualizer surface in the reusable `s
 In `SequentialIndex`, the SVG graph and HTML FACT/Time table share lane geometry from `graph2DLayout.js`.
 The graph pane width is `21 + max(1, laneCount) * 56 + 10` CSS pixels, reserving space for
 the last EXPERIENCE label before the table. The table fills the remaining width; the split
-container scrolls horizontally when the lanes and minimum table width exceed the viewport.
+graph pane scrolls horizontally when the lanes exceed the available width.
 No percentage-based width or lane-count cap may clip the rightmost lanes.
 
 In 2D, successful layout completion commits geometry, time mode, and Z scale together. SequentialIndex table row height
@@ -201,7 +280,8 @@ align FACT dots and branch endpoints. Rejected layout requests retain the previo
 and time/row scale. SequentialIndex preserves newest-first, equally spaced rows. Its vertical
 scrolling remains owned by the FACT table and is mirrored synchronously to the SVG.
 
-`Linear` and `Logarithmic` hide the FACT table. A left-hand Y-axis projects the successful
+`Linear` and `Logarithmic` show the optional FACT table independently of the timeline;
+unlike SequentialIndex, its rows are not aligned to graph positions. A left-hand Y-axis projects the successful
 layout's Z coordinates into SVG pixels, newest at the top, retaining linear/logarithmic
 distance ratios. Distinct FACTs at the same time and ancestor reflections share Y. Markers,
 branch endpoints, connectors, and LINK resolution use the same projection. Axis ticks use

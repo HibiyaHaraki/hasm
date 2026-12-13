@@ -15,6 +15,15 @@ The overall application architecture, lifecycle, and sequence flows referenced b
 
 ## Chapter 1: Directory Structure Overview
 
+`src/hasm_visualizer/EntitySearch.jsx` and `searchModel.js` own the reusable
+search interface, result tables and result-scoped model selection. The host
+supplies workspace search and ticket callbacks. `entityEffectModel.js` extracts
+the bounded relationship area without changing the loaded model.
+`src-tauri/src/hasm/entity_search_commands.rs` owns contained Markdown/asset reads
+on a worker through the registered `search_entities` command. The shared
+visualizer exposes an optional view snapshot ref for reversible model switching.
+See [SEQ-03 search](./12-SEQ-03_Visualizer.md#local-entity-search-and-effect-area-flow).
+
 `src/pages/SelectModelPage.jsx` provides the example tutorial guide.
 `src/pages/VisualizerPage.jsx` and its co-located CSS own the demo-only
 product tour after graph layout.
